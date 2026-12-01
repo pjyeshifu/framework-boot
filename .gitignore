@@ -1,0 +1,33 @@
+# 以下规则适用于仓库所有层级，包括应用、模板和 Demo
+
+# Node.js 依赖与 npm 本地缓存
+node_modules/
+.npm-cache/
+
+# 构建、测试报告与覆盖率产物
+coverage/
+dist/
+test-result/
+
+# Windows 可执行文件与 Go 测试二进制
+*.exe
+*.test
+
+# Go 覆盖率报告与性能分析数据
+coverage.out
+coverage.txt
+*.coverprofile
+*.pprof
+
+# 本地日志与临时目录
+log/
+logs/
+tmp/
+temp/
+*.log
+
+# 本地环境变量配置
+.env
+
+# macOS 目录元数据
+.DS_Store

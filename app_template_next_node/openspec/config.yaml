@@ -1,0 +1,23 @@
+schema: spec-driven
+
+context: |
+  文档语言：简体中文（zh-CN）。
+  所有生成的变更文档和规范均使用简体中文编写。
+  OpenSpec 结构性标题及 SHALL/MUST 等规范关键词保留英文。
+  本应用使用 Next.js + Node.js。从应用根目录的 AGENTS.md 进入开发流程与工程规范。
+
+rules:
+  specs:
+    - 包含可观察的验收场景及相关失败场景。
+  tasks:
+    - 将实施任务与需求场景对应。
+    - 明确测试接口、业务行为及覆盖限制，安排逐个行为的测试先行、代码审查与规格验收任务。
+    - 通过 AGENTS.md 的规范入口确定适用验证要求并安排任务。
+
+operations:
+  apply:
+    guidance:
+      - 遵循 AGENTS.md 中的变更流程。
+  archive:
+    guidance:
+      - 遵循 AGENTS.md 中的验收归档步骤及结果报告要求。

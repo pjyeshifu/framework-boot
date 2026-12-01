@@ -1,0 +1,66 @@
+# Next.js + Node.js 应用
+
+Next.js 前端与 Express 后端的应用工程。
+
+## 1. 环境准备与配置
+
+以下命令在本目录执行。
+
+1. 安装 Node.js >= 22.12.0 和 npm。
+2. 执行 `npm ci` 安装锁定依赖，执行 `npm run typecheck` 检查类型。
+3. 需要运行 UI 测试时，执行 `npm run test:e2e:install` 安装 Playwright 配套 Chromium。
+4. 配置应用环境和所需数据服务。
+
+TODO：补充配置步骤。
+
+### OpenSpec 命令行工具
+
+OpenSpec CLI 锁定为 `2.0.0`，采用 `spec-driven` 工作流。升级时同步更新这里的版本说明，并核对命令和工作流，更新受影响的文档。
+
+| 操作 | 命令 |
+| --- | --- |
+| 查看变更 | `npm run openspec -- list` |
+| 校验规格 | `npm run spec:validate` |
+| 升级工具 | `npm install --save-dev --save-exact @fission-ai/openspec@latest` |
+
+## 2. 本地构建与运行
+
+### 前端
+
+TODO：补充前端应用、本地开发与静态导出命令、访问地址。
+
+### 后端服务
+
+启动命令为 `npm run start:server`，执行 `dist/backend/server/main.js`。
+
+TODO：补充后端服务、构建命令、启动配置、健康检查和 API 文档入口。
+
+### 定时任务
+
+启动命令为 `npm run start:jobs`，执行 `dist/backend/jobs/main.js`。
+
+TODO：补充任务实现、构建命令、调度配置及执行记录查看和停止方式。
+
+### CLI 客户端
+
+启动命令为 `npm run cli -- <命令> [参数]`，执行 `dist/cli/main.js`。
+
+TODO：补充客户端实现、构建命令、使用示例和连接配置。
+
+## 3. 部署
+
+### 测试环境
+
+TODO：补充 Compose 文件、配置、证书、数据服务连接、日志目录及部署、检查和停止命令。
+
+### 生产环境
+
+TODO：补充生产配置、证书及部署、检查、停止和回退命令。
+
+### CLI 客户端分发
+
+TODO：补充分发地址、安装与升级命令、版本查询及支持的 API 版本。
+
+## 4. 开发入口
+
+从 [应用开发指引](AGENTS.md) 进入变更流程与工程规范，查看编码、测试、诊断和交付要求。

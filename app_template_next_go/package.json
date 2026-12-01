@@ -1,0 +1,30 @@
+{
+  "name": "framework-boot-next-go",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenSpec and TDD development workspace",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "cli": "node dist/cli/main.js",
+    "typecheck": "tsc --noEmit",
+    "openspec": "openspec",
+    "spec:validate": "openspec validate --all --strict",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium",
+    "test:e2e:report": "playwright show-report test-result/report",
+    "test:all": "npm test && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@fission-ai/openspec": "2.0.0",
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.20.5",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
+  }
+}
