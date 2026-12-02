@@ -61,7 +61,7 @@
 | --- | --- | --- |
 | Node.js 包管理 | npm | 统一管理依赖与脚本，使用 package-lock.json 锁定依赖版本 |
 | 代码工具 | TypeScript、ESLint、Prettier | 类型检查、静态检查与格式化；ESLint、Prettier 待实施时配置 |
-| 测试 | Vitest、Playwright + Chromium | 单元测试、集成测试及 UI 测试；性能测试与 AI 数据集测评仅预留，框架待定 |
+| 测试 | Vitest、@vitest/coverage-v8、Playwright + Chromium | 单元与集成测试、V8 覆盖率及 UI 测试；性能测试与 AI 数据集测评仅预留，框架待定 |
 | 部署 | Docker Compose、Nginx | 测试及生产部署 |
 
 ## 2. 应用目录结构
