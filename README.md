@@ -67,7 +67,8 @@ framework-boot/
 ├── .agents/skills/              # 全仓库共用的项目级 Skill
 ├── .gitignore                   # 全仓库的 Git 忽略规则
 ├── product/                     # 产品定义与验证
-│   ├── design.md                # 业务目标、产品范围、功能规则与体验设计
+│   ├── design.md                # 产品设计入口；拆分后保留总览、公共规则及导航
+│   ├── design/                  # 按业务模块或专题拆分的详细产品设计（按需创建）
 │   ├── roadmap.md               # 产品迭代、交付边界与验收目标
 │   ├── references/              # 沟通记录、调研和参考资料
 │   └── demos/                   # 产品原型及验证结论（按需创建）
