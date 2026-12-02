@@ -58,6 +58,14 @@
     归档已验收的 <change 标识>。
     ```
 
+### 应用版本发布
+
+- 发布：
+
+    ```text
+    发布一个新的应用版本，汇总本次变更并建议版本号。
+    ```
+
 ### 产品验收与反馈
 
 - 验收：
@@ -82,10 +90,12 @@ framework-boot/
 │   └── demos/                   # 产品原型及验证结论（按需创建）
 ├── app/                         # 业务项目的正式应用，初始化前为空
 ├── app_template_next_node/      # Next.js + Node.js 应用工程模板
-│   ├── README.md                # 安装、配置、运行与部署
-│   └── AGENTS.md                # 应用开发指引（应用开发流程与工程规范入口）
+│   ├── README.md                # 安装、配置、运行、部署与分发
+│   ├── AGENTS.md                # 应用开发指引（应用开发流程与工程规范入口）
+│   └── RELEASE.md               # 应用版本记录及关联 change
 └── app_template_next_go/        # Next.js + Go 应用工程模板
-    ├── README.md                # 安装、配置、运行与部署
-    └── AGENTS.md                # 应用开发指引（应用开发流程与工程规范入口）
+    ├── README.md                # 安装、配置、运行、部署与分发
+    ├── AGENTS.md                # 应用开发指引（应用开发流程与工程规范入口）
+    └── RELEASE.md               # 应用版本记录及关联 change
 ```
 

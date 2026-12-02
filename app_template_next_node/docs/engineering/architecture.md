@@ -1,6 +1,6 @@
 # 技术选型与架构
 
-定义系统的技术选型、项目整体目录结构及运行与部署架构，说明系统如何选型、组织项目目录及部署连接；不定义发布操作顺序，也不作为功能已实现的证明。
+定义系统的技术选型、项目整体目录结构及运行与部署架构，说明系统如何选型、组织项目目录及部署连接；不定义交付操作流程，也不作为功能已实现的证明。
 
 ## 1. 技术选型
 
@@ -70,8 +70,9 @@
 
 ```text
 app/
-├── README.md                 # 项目介绍、环境准备与运行部署入口
+├── README.md                 # 项目介绍、环境准备、运行、部署与分发入口
 ├── AGENTS.md                 # Coding Agent 执行流程与规范入口
+├── RELEASE.md                # 应用版本记录及关联 change
 ├── package.json              # 前后端、CLI 及工程工具的 Node.js 依赖与脚本
 ├── package-lock.json         # Node.js 依赖版本锁定
 ├── tsconfig.json             # TypeScript 类型检查入口
@@ -89,7 +90,7 @@ app/
 ├── dist/                     # 最终交付产物，构建时生成
 │   ├── frontend/             # 前端静态导出文件
 │   ├── backend/              # 后端编译产物，入口为 server/main.js、jobs/main.js
-│   └── cli/                  # CLI 可发布产物
+│   └── cli/                  # CLI 可分发产物
 ├── scripts/                  # 工程辅助脚本
 ├── src/                      # 业务代码
 │   ├── contracts/            # 前后端及 CLI 共享的 TypeScript、Zod 契约（待创建）
