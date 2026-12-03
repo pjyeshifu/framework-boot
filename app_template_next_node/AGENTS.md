@@ -56,14 +56,14 @@ flowchart TD
     scope[/"目标 · 范围 · 约束<br/>可复用能力 · 实际缺口 · 阻塞项"/]
     existing[/"已有 change 产物与已确认结论（修订时）"/]
     propose["3.2 提案"]
-    plan[/"提案（proposal.md）<br/>规格增量（specs/）<br/>实现设计（design.md）<br/>任务清单（tasks.md）"/]
+    plan[/"提案（proposal.md）<br/>规格增量（specs/，适用时）<br/>实现设计（design.md，适用时）<br/>任务清单（tasks.md）"/]
     implement["3.3 实施（TDD）"]
     changes[/"代码 · 测试 · 配置 · 文档<br/>更新的 change 产物<br/>任务清单状态（tasks.md）"/]
     verify["3.4 验收"]
     evidence[/"验收记录（verification.md）"/]
     commit["commit 与 push"]
     accepted[/"已验收 commit<br/>分支 push 结果"/]
-    archive["3.5 归档"]
+    archive["3.5 归档<br/>有规格增量先同步并核验"]
     archived[/"有效规格（openspec/specs/）<br/>归档 change（openspec/changes/archive/）<br/>Git commit 与分支 push 结果"/]
 
     needs -.-> prepare
@@ -103,14 +103,14 @@ flowchart TD
 
 - 承接准备结果编写方案；修订已有 change 时，先读取其现有产物及已确认结论。
 - 默认以一个完整目标组织一个 change，以任务清单拆分内部步骤；存在多个可分阶段交付的目标、重大前置不确定性，或范围及任务过多难以有效审查和验收时，拆分多个 change，说明范围、依赖及理由。
-- 使用 `openspec-propose` 新建变更，使用 `openspec-update-change` 修订已有变更，在 `openspec/changes/<change>/` 维护提案（`proposal.md`）、规格增量（`specs/`）、实现设计（`design.md`）及任务清单（`tasks.md`）。实现设计按复杂度说明关键模块职责、主要调用关系、必要机制及重要技术取舍的依据。测试任务纳入任务清单；涉及复杂验证机制或重要取舍时，在实现设计中说明。
+- 使用 `openspec-propose` 新建变更，使用 `openspec-update-change` 修订已有变更，按 schema 和 Skill 约定在 `openspec/changes/<change>/` 维护 change 产物。需要实现设计时，按复杂度说明关键模块职责、主要调用关系、必要机制及重要技术取舍的依据。测试任务纳入任务清单；涉及复杂验证机制或重要取舍时，在实现设计中说明。
 - 遵循已确定的选型和架构，优先复用已有实现；新增依赖核验兼容性并说明用途。涉及已有接口、数据结构或运行环境的兼容性变化时，按实际影响说明支持版本、兼容期限、迁移方案及旧接口或结构的移除条件。
 - 重要技术选型或架构方案尚未确定，或新增基础设施、架构调整涉及兼容性、安全、数据一致性、性能目标及运维成本的重要取舍时，推荐方案并说明理由与影响，请用户确认。规范内的低风险局部实现由 Coding Agent 决定。
 - 报告 change 标识、产物路径、实现思路、重要取舍和待确认事项，简述测试方式、关键覆盖范围及必要环境，集中请用户确认方案；确认结论更新到当前 change 对应的提案、规格增量、实现设计或任务清单，未确认假设明确标注。
 
 ### 3.3 实施
 
-- 读取当前 change 的提案、规格增量、实现设计及任务清单；方案已确认且已获实施授权后，使用 `openspec-apply-change`，以任务清单为唯一任务来源，遵循 [测试规范](docs/engineering/testing.md) 执行 TDD，及时更新任务状态。
+- 方案已确认且已获实施授权后，使用 `openspec-apply-change`，读取其返回的当前 change 上下文产物，以任务清单为唯一任务来源，遵循 [测试规范](docs/engineering/testing.md) 执行 TDD，及时更新任务状态。
 - 仅修改当前任务范围，不覆盖他人修改；依赖变更锁定版本并同步清单与锁文件；敏感信息和生成产物不得 commit。
 - 修改代码时及阶段实现完成后，主动对照 [编码规范的结构设计要求](docs/engineering/coding.md#结构设计) 检查受影响代码，及时将必要的局部重构纳入当前任务，保持行为与契约不变，确保有测试覆盖。
 - 需改变已确认的范围、行为、完成标准或重要技术决策，或开展跨模块、大范围重构时，暂停受影响的实施，说明必要性、影响及验证范围；经用户确认后更新对应 change 产物，再继续实施。独立且超出范围的重构另建 change。
@@ -120,7 +120,7 @@ flowchart TD
 
 ### 3.4 验收
 
-- 使用 `openspec-verify-change`，依据适用的有效规格及当前 change 的规格增量核对实现，检查实现设计的一致性及任务清单的完成情况。
+- 使用 `openspec-verify-change`，依据适用的有效规格及当前 change 产物，按适用范围核对实现、设计一致性及任务完成情况。
 - 默认委派独立子 Agent 按适用工程规范审查代码，提供比较基准、完整变更范围（含未 commit 的修改）及当前 change 产物。
 - 按适用工程规范和变更影响确定检查范围，包含 `npm run spec:validate`；复用与当前实现、所需环境及验证范围一致的有效结果，补齐缺失检查。
 - 需修复实现时返回实施；需调整方案或规格时返回提案；修正后重新验证受影响范围。
@@ -135,7 +135,7 @@ flowchart TD
 
 ### 3.5 归档
 
-- 已验收且用户授权归档时，使用 `openspec-archive-change`；有规格增量时，必须先同步并核验通过，不允许跳过同步直接归档。
+- 已验收且用户授权归档时，有规格增量须先使用 `openspec-sync-specs` 完成同步并核验其与有效规格一致，再使用 `openspec-archive-change` 归档。
 - 修正已有文档中因归档失效的 change 链接，执行 `npm run spec:validate` 并检查受影响的链接。
 - 检查通过后，按 Git 版本中的 commit 与 push 约定 commit 和 push；补充报告 commit 哈希及分支 push 结果。
 
