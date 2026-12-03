@@ -6,11 +6,11 @@ Next.js 前端与 Go 后端的应用工程。
 
 以下命令在本目录执行。
 
-1. 安装 Node.js >= 22.12.0、npm 及与 `go.mod` 声明匹配的 Go 工具链。TODO：补充 Go Module 及版本要求。
-2. 执行 `npm ci` 安装 Node.js 锁定依赖，执行 `npm run typecheck` 检查类型。
-3. Go Module 建立后，执行 `go -C src/backend mod download`、`go -C src/backend mod verify` 准备并校验后端依赖。
+1. 安装 Node.js >= 22.12.0 和 npm。
+2. 执行 `npm ci` 安装 Node.js 锁定依赖、`npm run typecheck` 检查类型、`npm run openspec -- list` 确认 OpenSpec CLI 可读取变更目录。
+3. Go Module 建立后，安装与 `src/backend/go.mod` 声明匹配的 Go 工具链，执行 `go -C src/backend mod download`、`go -C src/backend mod verify` 准备并校验后端依赖。TODO：补充 Go Module 及版本要求。
 4. 需要运行 UI 测试时，执行 `npm run test:e2e:install` 安装 Playwright 配套 Chromium。
-5. 配置应用环境和所需数据服务。
+5. 应用配置及相关能力建立后，配置应用环境和所需数据服务。
 
 TODO：补充配置步骤。
 

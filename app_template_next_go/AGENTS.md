@@ -12,7 +12,7 @@
 | [编码规范](docs/engineering/coding.md) | 分层、代码组织、契约和实现 |
 | [测试规范](docs/engineering/testing.md) | TDD、测试覆盖、环境和诊断 |
 
-工程命令在目标应用根目录执行；未另行说明的路径以该目录为基准。
+工程命令在目标应用根目录执行；未另行说明的路径以该目录为基准。OpenSpec Skill 中的 `openspec …` 命令统一通过 `npm run openspec -- …` 调用项目锁定的 CLI。
 
 change 验收、change 归档、应用版本发布、分发和部署分别记录状态，不相互代替；change 验收或归档不自动触发版本发布，版本发布不自动触发构建和部署、分发。
 
@@ -114,7 +114,7 @@ flowchart TD
 - 仅修改当前任务范围，不覆盖他人修改；依赖变更锁定版本并同步清单与锁文件；敏感信息和生成产物不得 commit。
 - 修改代码时及阶段实现完成后，主动对照 [编码规范的结构设计要求](docs/engineering/coding.md#结构设计) 检查受影响代码，及时将必要的局部重构纳入当前任务，保持行为与契约不变，确保有测试覆盖。
 - 需改变已确认的范围、行为、完成标准或重要技术决策，或开展跨模块、大范围重构时，暂停受影响的实施，说明必要性、影响及验证范围；经用户确认后更新对应 change 产物，再继续实施。独立且超出范围的重构另建 change。
-- 变更同步受影响的文档、配置及入口；设计决策变化更新当前 change 的实现设计，行为或契约变化更新其规格增量；有效规格按需使用 `openspec-sync-specs` 单独同步，或在归档时更新。
+- 变更同步受影响的文档、配置及入口；设计决策变化更新当前 change 的实现设计，行为或契约变化更新其规格增量；有效规格按需使用 `openspec-sync-specs` 单独同步。
 - 需要协作或保存阶段成果时，可按 Git 版本中的 commit 与 push 约定提前 commit 和 push。
 - 实施任务完成、相关测试及适用检查通过，且代码、配置、文档与 change 产物一致后进入验收。
 
@@ -135,9 +135,9 @@ flowchart TD
 
 ### 3.5 归档
 
-- 已验收且用户授权归档时，使用 `openspec-archive-change`；有规格增量时，核验其已合入 `openspec/specs/` 后再归档。
+- 已验收且用户授权归档时，使用 `openspec-archive-change`；有规格增量时，必须先同步并核验通过，不允许跳过同步直接归档。
 - 修正已有文档中因归档失效的 change 链接，执行 `npm run spec:validate` 并检查受影响的链接。
-- 检查通过后，按 Git 版本中的 commit 与 push 约定 commit 和 push；报告有效规格更新情况、归档路径、commit 哈希及分支 push 结果。
+- 检查通过后，按 Git 版本中的 commit 与 push 约定 commit 和 push；补充报告 commit 哈希及分支 push 结果。
 
 ## 4. 应用版本发布流程
 

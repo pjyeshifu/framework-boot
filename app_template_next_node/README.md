@@ -7,9 +7,9 @@ Next.js 前端与 Express 后端的应用工程。
 以下命令在本目录执行。
 
 1. 安装 Node.js >= 22.12.0 和 npm。
-2. 执行 `npm ci` 安装锁定依赖，执行 `npm run typecheck` 检查类型。
+2. 执行 `npm ci` 安装锁定依赖、`npm run typecheck` 检查类型、`npm run openspec -- list` 确认 OpenSpec CLI 可读取变更目录。
 3. 需要运行 UI 测试时，执行 `npm run test:e2e:install` 安装 Playwright 配套 Chromium。
-4. 配置应用环境和所需数据服务。
+4. 应用配置及相关能力建立后，配置应用环境和所需数据服务。
 
 TODO：补充配置步骤。
 
