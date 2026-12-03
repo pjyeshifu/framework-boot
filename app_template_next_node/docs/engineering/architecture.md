@@ -66,12 +66,10 @@
 
 ## 2. 应用目录结构
 
-以下为应用目标结构，路径以应用根目录为基准。构建和测试产物不提交 Git。
-
 ```text
 app/
 ├── README.md                 # 项目介绍、环境准备、运行、部署与分发入口
-├── AGENTS.md                 # Coding Agent 执行流程与规范入口
+├── AGENTS.md                 # 应用变更与版本发布流程、版本管理、交付要求及专项规范入口
 ├── RELEASE.md                # 应用版本记录及关联 change
 ├── package.json              # 前后端、CLI 及工程工具的 Node.js 依赖与脚本
 ├── package-lock.json         # Node.js 依赖版本锁定
@@ -82,7 +80,7 @@ app/
 ├── .env.example              # 环境变量名称及占位值模板（待创建）
 ├── openspec/                 # OpenSpec 配置、有效规格及变更记录
 ├── docs/                     # 应用文档
-│   └── engineering/          # 本应用的四份工程规范和 VERSION
+│   └── engineering/          # 架构、编码、测试专项规范及 VERSION
 ├── config/                   # 分环境 YAML 配置（待创建）
 ├── db/                       # 数据库迁移资源
 │   └── migrations/           # 版本迁移
