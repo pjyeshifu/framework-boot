@@ -16,7 +16,7 @@
 
 - `runtime-configuration` 环境选择、外部值注入和启动校验。
 - `http-api` 共享契约、错误响应及 API 文档。
-- `service-logging` 请求关联、脱敏与滚动日志。
+- `service-logging` 请求关联、日志格式与滚动存储。
 - `web-runtime` 本地同源访问、存活探测及可独立运行的产物。
 
 ### Modified Capabilities

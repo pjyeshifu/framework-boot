@@ -19,7 +19,11 @@ it('rotates log files at the configured size and drains the latest record', asyn
   });
   try {
     for (let id = 0; id < 10; id += 1) {
-      logger.application('roll_test', { id, payload: 'x'.repeat(300) });
+      logger.application('token=roll-event', {
+        id,
+        payload: 'x'.repeat(300),
+        credential_text: 'Bearer diagnostic-value',
+      });
     }
     await logger.close(1000);
     const files = (await readdir(directory)).filter((name) =>
@@ -30,6 +34,10 @@ it('rotates log files at the configured size and drains the latest record', asyn
       files.map((name) => readFile(join(directory, name), 'utf8')),
     );
     expect(content.join('\n')).toContain('"id":9');
+    expect(content.join('\n')).toContain('token=roll-event');
+    expect(content.join('\n')).toContain(
+      '"credential_text":"Bearer diagnostic-value"',
+    );
   } finally {
     await logger.close(1000);
     await rm(directory, { recursive: true, force: true });
@@ -100,7 +108,7 @@ it('correlates request and exception records and records an abort once', async (
           output: z.string(),
           handle: () => {
             throw new Error('outer || line\nnext', {
-              cause: new Error('token=private-value'),
+              cause: new Error('token=diagnostic-value'),
             });
           },
         },
@@ -121,11 +129,21 @@ it('correlates request and exception records and records an abort once', async (
   );
   try {
     const reply = await fetch(
-      http.origin + '/api/v1/throws/private-value?password=secret',
+      http.origin + '/api/v1/throws/diagnostic-key?ignored=query-value',
     );
     expect(reply.status).toBe(500);
     await reply.text();
-    logger.application('server_started', { version: '0.1.0', commit: 'test' });
+    logger.application('server_started', {
+      version: '0.1.0',
+      commit: 'test',
+      token_count: 42,
+      nested: { authorization_state: 'disabled' },
+    });
+    const missing = await fetch(
+      http.origin + '/api/v1/missing/item-99?ignored=query-value',
+    );
+    expect(missing.status).toBe(404);
+    await missing.text();
     const blocked = request(http.origin + '/api/v1/slow');
     blocked.on('error', () => undefined);
     blocked.end();
@@ -154,10 +172,24 @@ it('correlates request and exception records and records an abort once', async (
     const errors = await records('error');
     expect(
       requests.filter((fields) => fields[5] === 'request_started'),
-    ).toHaveLength(2);
-    expect(await records('application')).toHaveLength(1);
+    ).toHaveLength(3);
+    const applications = await records('application');
+    expect(applications).toHaveLength(1);
+    expect(JSON.parse(applications[0].at(-1) ?? '{}')).toMatchObject({
+      token_count: 42,
+      nested: { authorization_state: 'disabled' },
+    });
     expect(
       requests.filter((fields) => fields[5] === 'request_finished'),
+    ).toHaveLength(3);
+    const requestId = requests.find((fields) => fields[9] === '500')?.[6];
+    const failedRequest = requests.filter((fields) => fields[6] === requestId);
+    expect(failedRequest.map((fields) => [fields[5], fields[8]])).toEqual([
+      ['request_started', '/api/v1/throws/diagnostic-key'],
+      ['request_finished', '/api/v1/throws/:token'],
+    ]);
+    expect(
+      requests.filter((fields) => fields[8] === '/api/v1/missing/item-99'),
     ).toHaveLength(2);
     expect(
       requests.find((fields) => fields[9] === '500')?.slice(10, 12),
@@ -170,14 +202,13 @@ it('correlates request and exception records and records an abort once', async (
       causes: [
         {
           name: 'Error',
-          message: 'token=[REDACTED]',
+          message: 'token=diagnostic-value',
           stack: expect.any(String),
         },
       ],
     });
-    expect(JSON.stringify([requests, errors])).not.toMatch(
-      /private-value|password=secret/,
-    );
+    expect(JSON.stringify(requests)).not.toContain('query-value');
+    expect(errors[0][8]).toContain('outer \\u007c\\u007c line\\nnext');
     expect(
       files.some(
         (file) => file.startsWith('request-') && /\d{4}-\d{2}-\d{2}/.test(file),

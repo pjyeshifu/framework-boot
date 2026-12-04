@@ -218,7 +218,7 @@ src/backend/api/
 
 | 阶段 | 启用条件及职责 |
 | --- | --- |
-| 请求上下文与日志 | 必需：建立上下文，记录进入及结束日志；字段和脱敏规则见“日志与链路追踪”小节 |
+| 请求上下文与日志 | 必需：建立上下文，记录进入及结束日志；字段及记录规则见“日志与链路追踪”小节 |
 | 基础限频与请求体解析 | 按风险配置限频；有请求体时按媒体类型启用受限解析 |
 | 路由认证 | 默认必需，匿名接口显式声明；按路由声明验证 Access 或 Refresh Token |
 | 用户级限频与入参校验 | 按风险在认证后执行用户级限频；按接口契约校验声明的输入 |
@@ -324,7 +324,7 @@ src/backend/http/
 ##### 调用日志
 
 - 公共客户端调用统一 logger，记录 application 日志：实际准备重试时记录 external_call_retry_scheduled（warn）；包含重试及响应校验的整次调用结束时，仅记录一个最终事件 external_call_completed（info）、external_call_failed（warn）或 external_call_cancelled（info）。超时属于失败，主动取消单独区分。
-- 日志 context 包含服务、操作、尝试次数、已获得的 HTTP 状态及必要错误分类，自动关联当前请求或任务上下文；不记录凭据、完整 URL 查询参数或响应内容，沿用公共日志的格式、脱敏及链路规则。
+- 日志 context 包含服务、操作、尝试次数、已获得的 HTTP 状态及必要错误分类，自动关联当前请求或任务上下文；不记录凭据、完整 URL 查询参数或响应内容，沿用公共日志的格式及链路规则。
 - 客户端仅记录结果摘要，不重复记录最终异常栈；异常向 API 或任务等最终处理边界传播，由该边界记录 error 日志。局部恢复且需保留诊断堆栈时，由恢复边界负责一次性记录。
 
 ### 3.4 数据与存储
@@ -459,7 +459,7 @@ src/backend/cache/
 
 ```text
 src/backend/logging/
-└── logger.ts                 # 统一 Winston 实例、上下文、格式、脱敏及异常序列化
+└── logger.ts                 # 统一 Winston 实例、上下文、格式及异常序列化
 ```
 
 - 各模块统一调用 logger.ts，不自行创建 logger 或拼接日志格式；API 请求日志中间件位于 api/middleware/，只负责请求事件接入并调用公共日志能力。
@@ -470,11 +470,12 @@ src/backend/logging/
 - 请求日志中间件在入口记录一次进入日志，在响应完成或连接提前关闭时记录一次结束日志，覆盖认证、限频、校验失败和未匹配路由；完成与关闭事件不得重复记录结束日志。进程异常退出可能缺少结束日志。
 - 请求上下文在其他业务中间件前为每次请求生成唯一 request_id（使用 crypto.randomUUID），通过 AsyncLocalStorage 传递。request_id 标识单次请求，重试生成新值，不替代跨服务的 trace_id，也不作为认证凭据或幂等键。
 - job 日志由公共调度组件统一接入：调度注册及适配逻辑记录 job_registered（含触发规则、时区和执行策略）、job_skipped、job_dispatch_failed；统一任务执行函数记录 job_started 及最终的 job_completed、job_failed 或 job_cancelled。各事件仅在实际发生时记录，入队不代表执行完成。
-- 每次任务执行建立独立上下文，任务内手动日志自动携带 job_id、run_id。job 日志的 context 记录脱敏处理范围、必要的成功及失败统计和失败原因；注册事件无 run_id，未开始事件不伪造执行结果。正常事件为 info，跳过为 warn，执行或投递失败为 error；失败堆栈由执行边界写入 error 日志，并携带相同任务标识。
+- 每次任务执行建立独立上下文，任务内手动日志自动携带 job_id、run_id。job 日志的 context 记录调用方选定的处理范围、必要的成功及失败统计和失败原因；注册事件无 run_id，未开始事件不伪造执行结果。正常事件为 info，跳过为 warn，执行或投递失败为 error；失败堆栈由执行边界写入 error 日志，并携带相同任务标识。
 - 同一次失败由最终处理边界记录完整异常，传播过程中不逐层重复记录异常栈；请求结束日志另行记录处理结果。响应业务码由统一响应封装写入上下文，不通过解析响应体获取。
-- 异常日志保留异常名称、消息、完整可用堆栈及递归 cause 异常链；封装异常时通过 cause 保留原始异常，不只保留 message。stack 保存最外层堆栈，context.causes 按由外到内的顺序保存各级 cause 的 name、message、stack；序列化防止循环引用，换行转义为单行存储，不丢弃堆栈帧，并遵循脱敏要求。
+- 异常日志保留异常名称、消息、完整可用堆栈及递归 cause 异常链；封装异常时通过 cause 保留原始异常，不只保留 message。stack 保存最外层堆栈，context.causes 按由外到内的顺序保存各级 cause 的 name、message、stack；序列化防止循环引用，换行转义为单行存储，不丢弃堆栈帧。
 - trace_id、span_id 从当前 OpenTelemetry 上下文注入，user_id 在认证后注入；未接入或无对应上下文时填 `-`，不伪造链路标识。
 - 不默认记录请求体、响应体、完整查询参数、Token、Cookie 或其他敏感数据。
+- 公共 logger 保留调用方提供的内容，字段名、文本及路径段均按原值记录。调用方负责选择可记录字段，并在产生异常或接入外部错误时避免包含凭据及其他敏感内容。
 
 ##### 格式与存储
 
@@ -482,15 +483,15 @@ src/backend/logging/
 
   | 类型 | 前缀之后的字段 | 内容要求 |
   | --- | --- | --- |
-  | request（进入） | event、request_id、method、path、status、code、outcome、message | event 为 request_started；记录请求标识、方法、脱敏路径及简要说明，尚未产生的结果字段填 `-` |
-  | request（结束） | event、request_id、method、path、status、code、outcome、message | event 为 request_finished；记录请求标识、方法、脱敏路径、HTTP 状态、响应业务码、完成或中断结果及简要说明 |
+  | request（进入） | event、request_id、method、path、status、code、outcome、message | event 为 request_started；记录请求标识、方法、请求路径及简要说明，尚未产生的结果字段填 `-` |
+  | request（结束） | event、request_id、method、path、status、code、outcome、message | event 为 request_finished；记录请求标识、方法、请求路径、HTTP 状态、响应业务码、完成或中断结果及简要说明 |
   | job | event、job_id、run_id、code、message、context | 任务事件、定义标识、实例标识、错误码及执行摘要；不适用字段填 `-` |
   | tracking | event_code、event_tms、path、context | 事件编码、客户端发生时间、脱敏页面路径及契约允许的事件属性 |
   | application | module、event、message、context | 所属模块、稳定事件名、业务说明及必要的结构化上下文 |
   | error | module、event、code、message、stack、context | 所属模块、稳定事件名、已定义错误码（不适用时填 `-`）、异常说明、堆栈及定位上下文 |
 
 - 所有字段以 ` || ` 分隔，context 为单行 JSON，无上下文时为 `{}`；其余不适用字段填 `-`。应用与错误日志在 context 中自动携带当前 request_id 或 job_id、run_id，无对应上下文时不添加；同一次请求或任务执行的关联标识保持一致。
-- 请求日志中 path 去除查询字符串并脱敏敏感路径段；结束日志的 status 为实际发送的 HTTP 状态码，未发送响应即中断时填 `-`；code 为 JSON 响应中的业务码，不适用时填 `-`；outcome 为 completed 或 aborted。进入日志 level 为 info；结束日志默认 2xx/3xx 为 info、4xx 为 warn、5xx 为 error，中断按原因确定级别。
+- 请求日志中 path 去除查询字符串，进入时记录原始路径，结束时优先记录匹配的路由模板，未匹配时使用原始路径；结束日志的 status 为实际发送的 HTTP 状态码，未发送响应即中断时填 `-`；code 为 JSON 响应中的业务码，不适用时填 `-`；outcome 为 completed 或 aborted。进入日志 level 为 info；结束日志默认 2xx/3xx 为 info、4xx 为 warn、5xx 为 error，中断按原因确定级别。
 - 转义字段中的换行与分隔符；request、job、tracking、application、error 分类型写入本地文件并按天滚动，必要日志同时写标准输出；目录、级别、大小和保留期由配置决定。
 - 统一处理日志写入及滚动错误，通过标准错误输出报告，避免递归记录日志故障；正常退出时限时等待日志写出。启用多实例时再明确并发写入及轮转方案。
 

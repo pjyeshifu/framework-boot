@@ -5,16 +5,6 @@ import winston from 'winston';
 import DailyRotateFile from 'winston-daily-rotate-file';
 import type { Config } from '../config/index.js';
 
-const sensitive =
-  /\b(password|secret|token|authorization|cookie|api[_-]?key)\s*[:=]\s*(?:Bearer\s+)?[^\s,;]+/gi;
-const privateKey = /password|secret|token|authorization|cookie|api[_-]?key/i;
-
-function redact(value: string) {
-  return value
-    .replace(sensitive, '$1=[REDACTED]')
-    .replace(/\bBearer\s+\S+/gi, 'Bearer [REDACTED]');
-}
-
 function field(value: string | number) {
   return String(value)
     .replace(/[\r\n]/g, '\\n')
@@ -23,9 +13,7 @@ function field(value: string | number) {
 
 function contextJson(value: Record<string, unknown>) {
   const visited = new WeakSet();
-  return JSON.stringify(value, (key, item: unknown) => {
-    if (privateKey.test(key)) return '[REDACTED]';
-    if (typeof item === 'string') return redact(item);
+  return JSON.stringify(value, (_key, item: unknown) => {
     if (item && typeof item === 'object') {
       if (visited.has(item)) return '[Circular]';
       visited.add(item);
@@ -88,7 +76,7 @@ export async function createLogger(config: Config['logging']) {
   const context = new AsyncLocalStorage<{ request_id: string }>();
   const reportFailure = (error: unknown) => {
     process.stderr.write(
-      '日志写入失败 ' + field(redact(errorParts(error).message)) + '\n',
+      '日志写入失败 ' + field(errorParts(error).message) + '\n',
     );
   };
   const types = ['request', 'application', 'error'] as const;
@@ -146,8 +134,8 @@ export async function createLogger(config: Config['logging']) {
         'server',
         'request_failed',
         'INTERNAL_ERROR',
-        redact(name + ': ' + message),
-        redact(stack),
+        name + ': ' + message,
+        stack,
         contextJson({ ...context.getStore(), causes }),
       );
     },
@@ -156,8 +144,8 @@ export async function createLogger(config: Config['logging']) {
         'application',
         'info',
         'server',
-        redact(event),
-        redact(event),
+        event,
+        event,
         contextJson({ ...values, ...context.getStore() }),
       );
     },

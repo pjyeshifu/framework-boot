@@ -7,21 +7,10 @@ type RequestLogger = Pick<
   'request' | 'withRequest'
 >;
 
-function safePath(path: string) {
-  return path
-    .split('/')
-    .map((segment) =>
-      /^(?:|api|v[1-9]\d*|health|live|ready|docs|openapi\.json)$/.test(segment)
-        ? segment
-        : '[REDACTED]',
-    )
-    .join('/');
-}
-
 export function requestLogging(logger: RequestLogger): RequestHandler {
   return (request, response, next) => {
     const requestId = randomUUID();
-    const initialPath = safePath(request.path);
+    const initialPath = request.path;
     const method = request.method;
     logger.withRequest(requestId, () => {
       logger.request(
