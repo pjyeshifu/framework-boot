@@ -75,6 +75,9 @@ app/
 ├── package-lock.json         # Node.js 依赖版本锁定
 ├── tsconfig.json             # TypeScript 类型检查入口
 ├── tsconfig.base.json        # 公共类型检查规则
+├── eslint.config.mjs         # ESLint 静态检查规则、适用范围及忽略项
+├── .prettierrc.json          # Prettier 代码格式规则
+├── .prettierignore           # Prettier 忽略范围
 ├── vitest.config.ts          # Vitest 单元测试与集成测试配置
 ├── playwright.config.ts      # Playwright UI 测试配置
 ├── .env.example              # 环境变量名称及占位值模板

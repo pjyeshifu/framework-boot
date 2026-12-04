@@ -14,8 +14,12 @@
 
 ### 项目公共配置
 
-- 根 package.json 与 package-lock.json 管理前端、CLI 及工程工具的依赖和脚本；tsconfig.base.json 维护公共类型检查规则，前端与 CLI 的 tsconfig.json 继承并补充环境差异。后端以 src/backend/ 为 Go Module 根目录，go.mod 声明依赖版本及 Go 工具链要求，go.sum 校验模块内容。
-- Go Module 路径按实际仓库地址和模块所在目录确定。
+- 根 `package.json` 与 `package-lock.json` 统一管理前端、CLI 及工程工具的 Node.js 依赖和脚本。
+- TypeScript 负责前端、CLI 及 TypeScript 工程工具的类型检查；`tsconfig.base.json` 维护公共规则，根目录及各端的 `tsconfig.json` 继承并补充检查范围与环境差异。
+- ESLint 负责 JS/TS 静态检查，规则集中在根 `eslint.config.mjs`；Prettier 的格式规则集中在 `.prettierrc.json`，忽略范围由 `.prettierignore` 维护，不在 ESLint 重复配置格式规则。
+- 业务项目沿用上述基础配置，按文件范围补充框架或业务规则；新增文件类型时同步调整检查范围及忽略项。
+- 后端以 `src/backend/` 为 Go Module 根目录，`go.mod` 声明依赖版本及 Go 工具链要求，`go.sum` 校验模块内容；Go Module 路径按实际仓库地址和模块所在目录确定。
+- Go 后端由 Go 编译器检查类型、`go vet` 检查静态规则、`gofmt` 统一格式，不使用 ESLint 或 Prettier 处理 Go 源码。
 - 前端、后端及 CLI 分别维护和检查各自源码，独立构建；前后端独立部署，CLI 分发安装。类型检查入口同时覆盖 TypeScript 测试及工具配置。
 
 ### 结构设计

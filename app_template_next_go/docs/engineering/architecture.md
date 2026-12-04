@@ -60,7 +60,7 @@
 | 功能/模块 | 选型 | 补充说明 |
 | --- | --- | --- |
 | 依赖管理 | 前端及工具使用 npm，后端使用 Go Modules | package-lock.json 锁定 Node.js 依赖；go.mod 声明 Go 依赖版本，go.sum 校验模块内容 |
-| 代码工具 | 前端 TypeScript、ESLint、Prettier；后端 Go 编译器、go vet、go fmt | 类型检查、静态检查与格式化；ESLint、Prettier 待实施时配置 |
+| 代码工具 | 前端及 CLI 使用 TypeScript、ESLint、Prettier；后端使用 Go 编译器、go vet、gofmt | 类型检查、静态检查与格式化；ESLint、Prettier 待实施时配置 |
 | 测试 | 前端 Vitest、后端 testing + httptest、UI Playwright + Chromium | 单元测试、集成测试及 UI 测试；性能测试与 AI 数据集测评仅预留，框架待定 |
 | 部署 | Docker Compose、Nginx | 测试及生产部署 |
 
@@ -75,6 +75,9 @@ app/
 ├── package-lock.json         # Node.js 依赖版本锁定
 ├── tsconfig.json             # TypeScript 类型检查入口
 ├── tsconfig.base.json        # 公共类型检查规则（待创建）
+├── eslint.config.mjs         # ESLint 静态检查规则、适用范围及忽略项（待创建）
+├── .prettierrc.json          # Prettier 代码格式规则（待创建）
+├── .prettierignore           # Prettier 忽略范围（待创建）
 ├── vitest.config.ts          # 前端及 CLI 的 Vitest 单元测试与集成测试配置
 ├── playwright.config.ts      # Playwright UI 测试配置
 ├── .env.example              # 环境变量名称及占位值模板（待创建）
