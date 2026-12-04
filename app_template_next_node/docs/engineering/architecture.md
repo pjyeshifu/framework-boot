@@ -60,7 +60,7 @@
 | 功能/模块 | 选型 | 补充说明 |
 | --- | --- | --- |
 | Node.js 包管理 | npm | 统一管理依赖与脚本，使用 package-lock.json 锁定依赖版本 |
-| 代码工具 | TypeScript、ESLint、Prettier | 类型检查、静态检查与格式化；ESLint、Prettier 待实施时配置 |
+| 代码工具 | TypeScript、ESLint、Prettier | 类型检查、静态检查与格式化 |
 | 测试 | Vitest、@vitest/coverage-v8、Playwright + Chromium | 单元与集成测试、V8 覆盖率及 UI 测试；性能测试与 AI 数据集测评仅预留，框架待定 |
 | 部署 | Docker Compose、Nginx | 测试及生产部署 |
 
@@ -74,14 +74,14 @@ app/
 ├── package.json              # 前后端、CLI 及工程工具的 Node.js 依赖与脚本
 ├── package-lock.json         # Node.js 依赖版本锁定
 ├── tsconfig.json             # TypeScript 类型检查入口
-├── tsconfig.base.json        # 公共类型检查规则（待创建）
+├── tsconfig.base.json        # 公共类型检查规则
 ├── vitest.config.ts          # Vitest 单元测试与集成测试配置
 ├── playwright.config.ts      # Playwright UI 测试配置
-├── .env.example              # 环境变量名称及占位值模板（待创建）
+├── .env.example              # 环境变量名称及占位值模板
 ├── openspec/                 # OpenSpec 配置、有效规格及变更记录
 ├── docs/                     # 应用文档
 │   └── engineering/          # 架构、编码、测试专项规范及 VERSION
-├── config/                   # 分环境 YAML 配置（待创建）
+├── config/                   # 分环境 YAML 配置
 ├── db/                       # 数据库迁移资源
 │   └── migrations/           # 版本迁移
 ├── deploy/                   # Dockerfile、Compose 文件及 Nginx 配置
@@ -91,9 +91,9 @@ app/
 │   └── cli/                  # CLI 可分发产物
 ├── scripts/                  # 工程辅助脚本
 ├── src/                      # 业务代码
-│   ├── contracts/            # 前后端及 CLI 共享的 TypeScript、Zod 契约（待创建）
+│   ├── contracts/            # 前后端及 CLI 共享的 TypeScript、Zod 契约
 │   ├── frontend/             # Next.js 项目根目录
-│   ├── backend/              # TypeScript 后端，独立 tsconfig.json 待创建
+│   ├── backend/              # TypeScript 后端及独立类型检查配置
 │   └── cli/                  # TypeScript CLI 客户端（按需创建）
 ├── test/                     # 测试代码
 │   ├── unit/                 # 单元测试

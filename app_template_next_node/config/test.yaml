@@ -1,0 +1,11 @@
+server:
+  host: 127.0.0.1
+  port: 3101
+  shutdownTimeoutMs: 5000
+logging:
+  directory: test-result/logs
+  level: info
+  maxSizeBytes: 10485760
+  retentionDays: 14
+apiDocs:
+  enabled: true

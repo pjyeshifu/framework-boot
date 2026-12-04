@@ -9,9 +9,9 @@ Next.js 前端与 Express 后端的应用工程。
 1. 安装 Node.js >= 22.12.0 和 npm。
 2. 执行 `npm ci` 安装锁定依赖、`npm run typecheck` 检查类型、`npm run openspec -- list` 确认 OpenSpec CLI 可读取变更目录。
 3. 需要运行 UI 测试时，执行 `npm run test:e2e:install` 安装 Playwright 配套 Chromium。
-4. 应用配置及相关能力建立后，配置应用环境和所需数据服务。
+4. 启动时设置 `APP_ENV`，可选值为 `development`、`test` 和 `production`。通过 `--config` 显式指定 YAML 配置目录。可参考 `.env.example`。
 
-TODO：补充配置步骤。
+配置目录和日志目录的相对路径从启动命令的工作目录解析。每次启动只加载对应环境的一份 YAML。`${变量名}` 引用环境变量。需要允许挂载密钥时，声明 `{ env: SERVICE_VALUE, fileEnv: SERVICE_VALUE_FILE }` 并提供其中一个来源。文件来源的变量值为文件路径。
 
 ### OpenSpec 命令行工具
 
@@ -27,13 +27,29 @@ OpenSpec CLI 锁定为 `2.0.0`，采用 `spec-driven` 工作流。升级时同�
 
 ### 前端
 
-TODO：补充前端应用、本地开发与静态导出命令、访问地址。
+后端启动后，在另一个终端执行 `npm run dev:frontend`，访问 [本地状态页](http://127.0.0.1:3000)。开发服务默认将同源 `/api/` 请求转发到 `http://127.0.0.1:3100`，可通过 `BACKEND_ORIGIN` 指定后端地址。
+
+执行 `npm run build:frontend` 将静态产物整理到 `dist/frontend/`。
 
 ### 后端服务
 
-启动命令为 `npm run start:server`，执行 `dist/backend/server/main.js`。
+在 PowerShell 中执行下列命令。
 
-TODO：补充后端服务、构建命令、启动配置、健康检查和 API 文档入口。
+```powershell
+npm run build:backend
+$env:APP_ENV = 'development'
+npm run start:server -- --config config
+```
+
+后端默认监听 `127.0.0.1:3100`。存活探测为 `GET /api/health/live`。开发和测试环境默认可从 `/api/docs` 查看接口文档，OpenAPI JSON 路径为 `/api/openapi.json`。生产环境默认关闭文档。
+
+`npm run build` 同时构建两端。后端入口位于 `dist/backend/server/main.js`。构建从 Git 注入 commit，也可在构建环境显式提供 `BUILD_COMMIT`。单独运行后端产物时，按产物中的包清单提供运行依赖，并在启动时传入配置目录。
+
+### 测试
+
+`npm run typecheck`、`npm run lint` 和 `npm run format:check` 分别检查类型、静态规则和格式。`npm test` 运行 Vitest，`npm test -- --coverage` 生成覆盖率报告。
+
+`npm run test:e2e` 构建后端并启动开发服务运行 Chromium 测试。验证静态产物时先执行 `npm run build`，再设置 `TEST_WEB_MODE=static` 后运行同一测试命令。测试占用本地端口 3101 和 3310。
 
 ### 定时任务
 

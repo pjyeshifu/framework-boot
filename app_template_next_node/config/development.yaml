@@ -1,0 +1,11 @@
+server:
+  host: 127.0.0.1
+  port: 3100
+  shutdownTimeoutMs: 5000
+logging:
+  directory: logs
+  level: info
+  maxSizeBytes: 10485760
+  retentionDays: 14
+apiDocs:
+  enabled: true
