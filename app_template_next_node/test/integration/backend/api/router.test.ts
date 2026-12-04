@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { createApp } from '../../src/backend/server/app.js';
-import { listen } from '../support/http.js';
+import { createApp } from '../../../../src/backend/server/app.js';
+import { listen } from '../../../support/http.js';
 
 let http: Awaited<ReturnType<typeof listen>>;
 const handle = vi.fn(async () => ({ name: 'example' }));

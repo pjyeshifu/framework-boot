@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { request } from 'node:http';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { createApp } from '../../src/backend/server/app.js';
-import { createLogger } from '../../src/backend/logging/logger.js';
-import { requestLogging } from '../../src/backend/api/middleware/request-log.js';
-import { listen } from '../support/http.js';
+import { createApp } from '../../../../src/backend/server/app.js';
+import { createLogger } from '../../../../src/backend/logging/logger.js';
+import { requestLogging } from '../../../../src/backend/api/middleware/request-log.js';
+import { listen } from '../../../support/http.js';
 
 it('rotates log files at the configured size and drains the latest record', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'web-logs-roll-'));

@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { loadConfig } from '../../src/backend/config/index.js';
+import { loadConfig } from '../../../../src/backend/config/index.js';
 
 let directory: string;
 const yaml = [
