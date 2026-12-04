@@ -97,9 +97,9 @@ framework-boot/
 ├── app_template_next_node/      # Next.js + Node.js 应用工程模板
 │   ├── README.md                # 安装、配置、运行、部署与分发
 │   ├── AGENTS.md                # 应用变更与版本发布流程、版本管理、交付要求及专项规范入口
-│   └── RELEASE.md               # 应用版本记录及关联 change
+│   └── RELEASES.md              # 应用版本记录及关联 change
 └── app_template_next_go/        # Next.js + Go 应用工程模板
     ├── README.md                # 安装、配置、运行、部署与分发
     ├── AGENTS.md                # 应用变更与版本发布流程、版本管理、交付要求及专项规范入口
-    └── RELEASE.md               # 应用版本记录及关联 change
+    └── RELEASES.md              # 应用版本记录及关联 change
 ```

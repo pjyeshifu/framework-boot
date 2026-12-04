@@ -70,7 +70,7 @@
 app/
 ├── README.md                 # 项目介绍、环境准备、运行、部署与分发入口
 ├── AGENTS.md                 # 应用变更与版本发布流程、版本管理、交付要求及专项规范入口
-├── RELEASE.md                # 应用版本记录及关联 change
+├── RELEASES.md               # 应用版本记录及关联 change
 ├── package.json              # 前后端、CLI 及工程工具的 Node.js 依赖与脚本
 ├── package-lock.json         # Node.js 依赖版本锁定
 ├── tsconfig.json             # TypeScript 类型检查入口
