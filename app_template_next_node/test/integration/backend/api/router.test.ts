@@ -50,9 +50,10 @@ afterEach(async () => {
   await http?.close();
 });
 
-// 向真实 HTTP 服务提交合法创建请求并执行删除，验证创建返回 201、正确的 Location 和完整成功信封，
-// 删除返回 204 且响应体为空。
-it('validates JSON and emits the shared success envelope', async () => {
+// 测试方法：向真实 HTTP 服务提交符合契约的创建请求，再执行删除请求。
+// 验证点：1. 创建返回 201 和新资源的 Location。2. 成功信封包含 OK、成功文案、数据和 null trace_id。
+// 3. 删除返回 204 且响应体为空。
+it('按共享契约返回创建成功信封和空删除响应', async () => {
   const reply = await fetch(http.origin + '/api/v1/examples', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -73,9 +74,10 @@ it('validates JSON and emits the shared success envelope', async () => {
   expect(await empty.text()).toBe('');
 });
 
-// 分别提交空名称及语法损坏的 JSON，验证均返回 400 和 VALIDATION_ERROR，详情指向名称或请求体，
-// trace_id 为 null，且业务处理器始终未被调用。
-it('rejects invalid fields and malformed input before the handler', async () => {
+// 测试方法：通过真实 HTTP 分别提交名称为空及语法损坏的 JSON 请求。
+// 验证点：1. 两种情况均返回 400、VALIDATION_ERROR 和 null trace_id。2. 空名称详情定位 body.name。
+// 3. JSON 语法错误详情定位 body。4. 两种无效请求均不调用业务处理器。
+it('在业务处理前拒绝非法字段和损坏的 JSON', async () => {
   for (const body of ['{"name":""}', '{']) {
     const reply = await fetch(http.origin + '/api/v1/examples', {
       method: 'POST',
@@ -92,8 +94,9 @@ it('rejects invalid fields and malformed input before the handler', async () => 
   expect(handle).not.toHaveBeenCalled();
 });
 
-// 参数化提交纯文本、不支持的 JSON 字符集和超大 JSON，验证前两项返回 415 及 UNSUPPORTED_MEDIA_TYPE，
-// 超大请求返回 413 及 PAYLOAD_TOO_LARGE，错误数据均为 null，业务处理器均未被调用。
+// 测试方法：参数化通过真实 HTTP 提交纯文本、不支持的 JSON 字符集和超大 JSON。
+// 验证点：1. 纯文本及不支持的字符集返回 415/UNSUPPORTED_MEDIA_TYPE。
+// 2. 超大请求返回 413/PAYLOAD_TOO_LARGE。3. 三种错误的 data 均为 null，业务处理器均不执行。
 it.each([
   ['text/plain', 'example', 415, 'UNSUPPORTED_MEDIA_TYPE'],
   [
@@ -109,7 +112,7 @@ it.each([
     'PAYLOAD_TOO_LARGE',
   ],
 ])(
-  'rejects an unsupported or oversized request body (%s)',
+  '拒绝不支持的媒体类型或超大请求体（%s）',
   async (mediaType, body, status, code) => {
     const response = await fetch(http.origin + '/api/v1/examples', {
       method: 'POST',
@@ -122,9 +125,10 @@ it.each([
   },
 );
 
-// 分别访问未知路由、出参非法的路由和异步抛错路由，验证依次返回 404/NOT_FOUND、500/INTERNAL_ERROR、
-// 500/INTERNAL_ERROR，错误信封中的 data 和 trace_id 均为 null，响应中不包含内部异常消息。
-it('uses the same error boundary for 404, invalid outputs and async errors', async () => {
+// 测试方法：通过真实 HTTP 分别访问未知路由、出参非法路由和异步抛错路由。
+// 验证点：1. 未知路由返回 404/NOT_FOUND。2. 非法出参和异步异常均返回 500/INTERNAL_ERROR。
+// 3. 三类错误的 data、trace_id 均为 null。4. 公开响应均不包含内部异常消息。
+it('统一处理未知路由、非法出参和异步异常', async () => {
   for (const [path, status, code] of [
     ['missing', 404, 'NOT_FOUND'],
     ['broken', 500, 'INTERNAL_ERROR'],
@@ -138,10 +142,10 @@ it('uses the same error boundary for 404, invalid outputs and async errors', asy
   }
 });
 
-// 启用文档后通过 HTTP 读取 OpenAPI、Swagger 页面及初始化脚本，验证均返回 200，契约包含创建请求体、
-// 201 的 Location、400 及删除的 204，页面和脚本分别包含 Swagger UI 与契约地址。
-// 另启动关闭文档的服务，验证 OpenAPI、文档页面及静态样式三个入口均返回 404。
-it('generates OpenAPI from the registered contracts and gates both docs routes', async () => {
+// 测试方法：通过真实 HTTP 读取已启用的 OpenAPI、Swagger 页面及初始化脚本，再启动关闭文档的服务访问入口。
+// 验证点：1. 启用时三个资源均返回 200。2. 契约包含创建请求体、201 的 Location、400 及删除的 204。
+// 3. 页面含 Swagger UI，初始化脚本引用同一契约地址。4. 关闭时契约、页面及静态样式均返回 404。
+it('从路由生成一致的 OpenAPI，并统一控制文档入口开关', async () => {
   const spec = await fetch(http.origin + '/api/openapi.json');
   expect(spec.status).toBe(200);
   expect(await spec.json()).toMatchObject({
@@ -180,8 +184,9 @@ it('generates OpenAPI from the registered contracts and gates both docs routes',
   }
 });
 
-// 移除路由的显式匿名访问声明后创建应用，验证初始化立即失败且错误指出 anonymous 配置。
-it('rejects a route without explicit anonymous access', () => {
+// 测试方法：移除路由的显式匿名访问声明后创建应用。
+// 验证点：未配置 anonymous 时初始化立即失败，错误指出 anonymous。
+it('拒绝注册未显式声明匿名访问的路由', () => {
   const unconfigured = { ...routes[0], anonymous: undefined };
   expect(() => createApp({ apiDocs: false, routes: [unconfigured] })).toThrow(
     /anonymous/,

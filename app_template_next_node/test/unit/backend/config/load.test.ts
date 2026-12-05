@@ -33,9 +33,10 @@ afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
 });
 
-// 加载 test 环境配置并传入未被引用的 LOG_LEVEL，验证主机及端口取值、数字和布尔类型转换、
-// 日志级别不受额外变量覆盖，以及配置包含 server 对象且根对象和 server 对象均已冻结。
-it('selects only the requested environment and converts referenced values', async () => {
+// 测试方法：从临时目录加载 test 配置，传入被引用的变量和未被引用的 LOG_LEVEL。
+// 验证点：1. 合法变量转换为指定主机、数字端口和布尔文档开关。2. 未引用的 LOG_LEVEL 不覆盖 info。
+// 3. 返回配置含 server 对象，根对象和 server 对象均冻结。
+it('按环境加载配置并转换引用值，忽略未声明的覆盖', async () => {
   const config = await loadConfig(directory, { ...env, LOG_LEVEL: 'error' });
   expect(config).toMatchObject({
     server: { host: '127.0.0.1', port: 3400 },
@@ -49,9 +50,9 @@ it('selects only the requested environment and converts referenced values', asyn
   expect(Object.isFrozen(Reflect.get(Object(config), 'server'))).toBe(true);
 });
 
-// 将日志目录声明为外部变量并传入包含换行、井号和冒号的文本，验证文本被原样保留，
-// 且同一配置中的端口仍正确转换为数字，不受注入内容影响。
-it('injects a multiline external value after YAML parsing', async () => {
+// 测试方法：将日志目录声明为环境变量，注入包含换行、井号和冒号的文本后加载配置。
+// 验证点：1. 多行外部值作为目录文本原样保留。2. 特殊字符不影响端口转换，端口仍为数字 3400。
+it('在 YAML 解析后注入多行文本，保持其他配置有效', async () => {
   await writeFile(
     join(directory, 'test.yaml'),
     yaml.replace('directory: logs', 'directory: "${LOG_DIR}"'),
@@ -66,9 +67,9 @@ it('injects a multiline external value after YAML parsing', async () => {
   });
 });
 
-// 声明主机支持环境变量和挂载文件，先仅提供带末尾换行的文件，再同时提供两种来源，
-// 验证文件内容去除末尾换行后生效，以及来源冲突时拒绝加载并指出 server.host。
-it('loads a declared mounted value and rejects conflicting sources', async () => {
+// 测试方法：将主机声明为支持环境变量和挂载文件，先仅提供带末尾换行的文件，再同时提供两种来源。
+// 验证点：1. 仅文件来源时去除末尾换行，主机为 localhost。2. 两种来源冲突时拒绝加载并指出 server.host。
+it('加载挂载文件中的值，拒绝同一字段的来源冲突', async () => {
   const mount = join(directory, 'host.txt');
   await writeFile(mount, 'localhost\n');
   await writeFile(
@@ -87,9 +88,11 @@ it('loads a declared mounted value and rejects conflicting sources', async () =>
   ).rejects.toThrow(/server\.host.*冲突/);
 });
 
-// 分别加载非法端口、缺失端口、非法主机、未知环境、不存在的环境文件及损坏的 YAML，
-// 验证每种错误均拒绝加载并指出对应字段或文件，非法端口错误不会回显传入值。
-it('reports the path for invalid or missing values without echoing them', async () => {
+// 测试方法：分别加载非法及缺失端口、非法主机、未知环境、缺失环境文件和损坏的 YAML。
+// 验证点：1. 非法端口拒绝加载，指出 server.port 且不回显输入。2. 缺失端口明确报告字段缺失。
+// 3. 非法主机指出 server.host。4. 未知环境指出 APP_ENV。5. 缺失文件指出 production.yaml。
+// 6. 损坏的 YAML 指出 test.yaml 及格式问题，以上情况均拒绝加载。
+it('拒绝非法或缺失的配置，报告位置并避免回显非法端口', async () => {
   await expect(
     loadConfig(directory, { ...env, HTTP_PORT: 'do-not-print' }),
   ).rejects.toThrow(/^配置无效.*server\.port(?!.*do-not-print)/);

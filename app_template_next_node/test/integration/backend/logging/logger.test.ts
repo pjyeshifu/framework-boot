@@ -9,9 +9,10 @@ import { createLogger } from '../../../../src/backend/logging/logger.js';
 import { requestLogging } from '../../../../src/backend/api/middleware/request-log.js';
 import { listen } from '../../../support/http.js';
 
-// 将日志文件上限设为 1024 字节并连续写入十条应用事件，关闭 logger 后立即读取文件，
-// 验证产生多个轮转文件、最后一条记录已落盘，以及含 token 的事件名和 Bearer 字段值原样保留。
-it('rotates log files at the configured size and drains the latest record', async () => {
+// 测试方法：上限设为 1024 字节，连续写入十条应用事件，关闭 logger 后立即读取全部轮转文件。
+// 验证点：1. 产生多个大小轮转文件。2. 关闭后最后一条记录已落盘。
+// 3. 含 token 的事件名和 Bearer 字段值原样保留。
+it('按大小轮转应用日志，关闭时写完最后一条记录', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'web-logs-roll-'));
   const logger = await createLogger({
     directory,
@@ -46,9 +47,9 @@ it('rotates log files at the configured size and drains the latest record', asyn
   }
 });
 
-// 将当天请求日志的文件位置预先创建为目录以触发写入失败，再通过真实 HTTP 访问存活接口，
-// 验证接口仍返回 200，且 stderr 恰好收到一次日志写入失败提示。
-it('reports a log file failure to stderr and keeps serving requests', async () => {
+// 测试方法：将当天请求日志文件位置预先建为目录，触发写入失败，再通过真实 HTTP 访问存活接口。
+// 验证点：1. 日志写入失败时接口仍返回 200。2. stderr 恰好收到一次日志写入失败提示。
+it('日志文件写入失败时报告故障并继续提供服务', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'web-logs-fault-'));
   const day = new Date().toISOString().slice(0, 10);
   await mkdir(join(directory, 'request-' + day + '.log'));
@@ -87,12 +88,12 @@ it('reports a log file failure to stderr and keeps serving requests', async () =
   }
 });
 
-// 在 warn 阈值下依次触发带 cause 的异常、启动事件、未知路由和响应前断连，关闭后解析真实日志文件，
-// 验证 500、404 响应和三个请求各自唯一的开始及结束记录，异常请求前后共享标识并分别保留原始及模板路径，
-// 404 保留原始路径，500 记录 INTERNAL_ERROR/completed，断连状态为占位符，启动事件及原始结构化字段仍被保留。
-// 验证仅有一条异常日志并关联对应请求，保留 cause 名称、消息和堆栈，查询值不进入请求日志，
-// 异常消息中的分隔符和换行被转义，且请求日志文件名包含日期。
-it('correlates request and exception records and records an abort once', async () => {
+// 测试方法：warn 阈值下通过真实 HTTP 触发带 cause 的异常、未知路由和响应前断连，另记启动事件后读取文件。
+// 验证点：1. 异常和未知路由分别返回 500、404。2. 三个请求均恰有一次进入和结束。
+// 3. 异常请求前后共享标识，进入保留原始路径、结束使用模板，500 的业务码及结果为 INTERNAL_ERROR/completed。
+// 4. 404 两条日志保留原始路径，断连状态为占位符。5. 唯一启动事件保留 token_count 和嵌套字段。
+// 6. 唯一异常日志关联失败请求，cause 保留名称、消息和堆栈。7. 查询值被省略，分隔符及换行被转义，文件名含日期。
+it('关联请求和异常日志，响应前断连仅记录一次结束', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'web-logs-'));
   const logger = await createLogger({
     directory,

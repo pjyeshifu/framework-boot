@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-// 在真实浏览器打开首页并等待健康请求，验证接口返回 200、请求与页面同源，页面最终显示服务可访问。
-test('shows the service status through the same-origin API', async ({
-  page,
-}) => {
+// 测试方法：在真实浏览器打开首页并等待健康请求完成。
+// 验证点：1. 健康接口返回 200。2. 请求与当前页面同源。3. 页面最终显示服务可访问。
+test('通过同源健康接口显示服务可访问', async ({ page }) => {
   const status = page.waitForResponse(
     (response) => new URL(response.url()).pathname === '/api/health/live',
   );
@@ -14,9 +13,9 @@ test('shows the service status through the same-origin API', async ({
   await expect(page.getByRole('status')).toHaveText('服务可访问');
 });
 
-// 暂时阻塞健康请求以观察加载状态，再模拟 503 并解除拦截后点击重试，
-// 验证页面依次显示正在检查、暂时无法访问和服务可访问三个状态。
-test('recovers from an unavailable health check', async ({ page }) => {
+// 测试方法：阻塞浏览器健康请求，放行时模拟 503，再解除拦截并点击重新检查。
+// 验证点：1. 请求等待期间显示正在检查服务。2. 503 后显示暂时无法访问。3. 重试成功后显示服务可访问。
+test('显示加载和不可用状态，重试后恢复服务可访问', async ({ page }) => {
   let failRequest!: () => void;
   const networkGate = new Promise<void>((resolve) => {
     failRequest = resolve;
