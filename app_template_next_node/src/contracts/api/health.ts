@@ -1,10 +1,7 @@
 import { z } from 'zod';
-import { envelope } from './response';
+import { defineApiContract } from './contract';
 
-const dataSchema = z.object({ status: z.literal('live') });
-
-export const liveContract = {
+export const liveApi = defineApiContract({
   path: '/api/health/live',
-  dataSchema,
-  responseSchema: envelope(dataSchema).extend({ code: z.literal('OK') }),
-} as const;
+  output: z.object({ status: z.literal('live') }),
+});

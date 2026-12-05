@@ -2,12 +2,37 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { BusinessError } from '../../../../src/backend/api/errors.js';
 import { createApp } from '../../../../src/backend/server/app.js';
+import { defineApiContract } from '../../../../src/contracts/api/contract.js';
 import { listen } from '../../../support/http.js';
 
 let http: Awaited<ReturnType<typeof listen>>;
 const handle = vi.fn(async () => ({ name: 'example' }));
 const parsedHandle = vi.fn((input: unknown) => input);
 const batchHandle = vi.fn(() => null);
+const exampleApi = defineApiContract({
+  path: '/api/v1/examples/:id',
+  input: {
+    body: z.strictObject({ name: z.string().trim().min(1) }),
+    params: z.strictObject({
+      id: z
+        .string()
+        .regex(/^[1-9]\d*$/)
+        .transform(Number),
+    }),
+    query: z.strictObject({
+      page: z
+        .string()
+        .regex(/^[1-9]\d*$/)
+        .transform(Number),
+      enabled: z.enum(['true', 'false']).transform((value) => value === 'true'),
+    }),
+  },
+  output: z.object({
+    body: z.object({ name: z.string() }),
+    params: z.object({ id: z.number().int() }),
+    query: z.object({ page: z.number().int(), enabled: z.boolean() }),
+  }),
+});
 const routes = [
   {
     method: 'post',
@@ -28,32 +53,9 @@ const routes = [
     handle: () => undefined,
   },
   {
+    ...exampleApi,
     method: 'post',
-    path: '/api/v1/examples/:id',
     anonymous: true,
-    input: {
-      body: z.strictObject({ name: z.string().trim().min(1) }),
-      params: z.strictObject({
-        id: z
-          .string()
-          .regex(/^[1-9]\d*$/)
-          .transform(Number),
-      }),
-      query: z.strictObject({
-        page: z
-          .string()
-          .regex(/^[1-9]\d*$/)
-          .transform(Number),
-        enabled: z
-          .enum(['true', 'false'])
-          .transform((value) => value === 'true'),
-      }),
-    },
-    output: z.object({
-      body: z.object({ name: z.string() }),
-      params: z.object({ id: z.number().int() }),
-      query: z.object({ page: z.number().int(), enabled: z.boolean() }),
-    }),
     handle: parsedHandle,
   },
   {

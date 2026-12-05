@@ -6,22 +6,18 @@ import {
 } from '@asteasolutions/zod-to-openapi';
 import swaggerUi from 'swagger-ui-express';
 import { z } from 'zod';
+import type { ApiInput } from '../../contracts/api/contract.js';
 import { envelope, validationDetails } from '../../contracts/api/response.js';
 import { BusinessError, reply } from './errors.js';
 
 type InputSource = 'body' | 'params' | 'query';
-type RouteInput = {
-  body?: z.ZodType;
-  params?: z.ZodObject;
-  query?: z.ZodObject;
-};
 type ParsedInput = Partial<Record<InputSource, unknown>>;
 
 export type Route = {
   method: 'get' | 'post' | 'put' | 'patch' | 'delete';
   path: string;
   anonymous?: boolean;
-  input?: RouteInput;
+  input?: ApiInput;
   output: z.ZodType;
   handle: (input: ParsedInput) => unknown;
 } & (
