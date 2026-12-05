@@ -9,7 +9,7 @@ Next.js 前端与 Express 后端的应用工程。
 1. 安装 Node.js >= 22.12.0 和 npm。
 2. 执行 `npm ci` 安装锁定依赖、`npm run typecheck` 检查类型、`npm run openspec -- list` 确认 OpenSpec CLI 可读取变更目录。
 3. 需要运行 UI 测试时，执行 `npm run test:e2e:install` 安装 Playwright 配套 Chromium。
-4. 启动时设置 `APP_ENV`，可选值为 `development`、`test` 和 `production`。通过 `--config` 显式指定 YAML 配置目录。可参考 `.env.example`。
+4. 启动时通过 `--env` 或环境变量 `APP_ENV` 选择 `development`、`test` 或 `production`，命令行参数优先，两者均未提供或最终值非法时启动失败。配置目录默认为 `config/`，可通过 `--config` 覆盖。环境变量可参考 `.env.example`。
 
 配置目录和日志目录的相对路径从启动命令的工作目录解析。每次启动只加载对应环境的一份 YAML。`${变量名}` 引用环境变量。需要允许挂载密钥时，声明 `{ env: SERVICE_VALUE, fileEnv: SERVICE_VALUE_FILE }` 并提供其中一个来源。文件来源的变量值为文件路径。
 
@@ -37,13 +37,14 @@ OpenSpec CLI 锁定为 `2.0.0`，采用 `spec-driven` 工作流。升级时同�
 
 ```powershell
 npm run build:backend
-$env:APP_ENV = 'development'
-npm run start:server -- --config config
+npm run start:server -- --env development
 ```
+
+默认读取当前工作目录下的 `config/development.yaml`。指定其他目录可执行 `npm run start:server -- --env development --config D:\configs\my-app`。也可设置 `$env:APP_ENV = 'development'` 后执行 `npm run start:server`，保留环境变量启动方式；显式参数无效或文件缺失时不会回退到其他目录或环境。
 
 后端默认监听 `127.0.0.1:3100`。存活探测为 `GET /api/health/live`。开发和测试环境默认可从 `/api/docs` 查看接口文档，OpenAPI JSON 路径为 `/api/openapi.json`。生产环境默认关闭文档。
 
-`npm run build` 同时构建两端。后端入口位于 `dist/backend/server/main.js`。构建从 Git 注入 commit，也可在构建环境显式提供 `BUILD_COMMIT`。单独运行后端产物时，按产物中的包清单提供运行依赖，并在启动时传入配置目录。
+`npm run build` 同时构建两端。后端入口位于 `dist/backend/server/main.js`。构建从 Git 注入 commit，也可在构建环境显式提供 `BUILD_COMMIT`。单独运行后端产物时，按产物中的包清单提供运行依赖，并在工作目录下准备 `config/` 或通过 `--config` 指定其他配置目录。
 
 ### 测试
 

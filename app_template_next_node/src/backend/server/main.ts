@@ -9,8 +9,13 @@ declare const BUILD_VERSION: string;
 declare const BUILD_COMMIT: string;
 
 async function main() {
-  const { values } = parseArgs({ options: { config: { type: 'string' } } });
-  const config = await loadConfig(values.config ?? '');
+  const { values } = parseArgs({
+    options: { config: { type: 'string' }, env: { type: 'string' } },
+  });
+  const config = await loadConfig(values.config ?? 'config', {
+    ...process.env,
+    APP_ENV: values.env ?? process.env.APP_ENV,
+  });
   const logger = await createLogger(config.logging);
   const deadline = config.server.shutdownTimeoutMs;
   try {

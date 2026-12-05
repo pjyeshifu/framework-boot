@@ -53,8 +53,10 @@ async function resolveValues(
 export async function loadConfig(directory: string, env = process.env) {
   const environment = environmentSchema.safeParse(env.APP_ENV);
   if (!environment.success)
-    throw new Error('APP_ENV 必须是 development、test 或 production');
-  if (!directory) throw new Error('必须显式指定配置目录');
+    throw new Error(
+      '运行环境（--env / APP_ENV）必须是 development、test 或 production',
+    );
+  if (!directory) throw new Error('配置目录不能为空');
 
   const name = `${environment.data}.yaml`;
   const content = await read(resolve(directory, name), name);

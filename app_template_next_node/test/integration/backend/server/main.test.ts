@@ -92,19 +92,38 @@ afterAll(async () => {
 });
 
 async function start(
-  options: { occupied?: boolean; environment?: string } = {},
+  options: {
+    occupied?: boolean;
+    environment?: string | null;
+    args?: string[];
+    configEnvironment?: string;
+  } = {},
 ) {
-  await writeFile(join(directory, 'test.yaml'), stringify(config));
+  await writeFile(
+    join(directory, `${options.configEnvironment ?? 'test'}.yaml`),
+    stringify(config),
+  );
   if (!options.occupied)
     await new Promise<void>((resolve, reject) =>
       reservation.close((error) => (error ? reject(error) : resolve())),
     );
   child = spawn(
     process.execPath,
-    ['--import', preload, join(workspace, 'main.mjs'), '--config', directory],
+    [
+      '--import',
+      preload,
+      join(workspace, 'main.mjs'),
+      ...(options.args ?? ['--config', directory]),
+    ],
     {
       cwd: directory,
-      env: { ...process.env, APP_ENV: options.environment ?? 'test' },
+      env: {
+        ...process.env,
+        APP_ENV:
+          options.environment === null
+            ? undefined
+            : (options.environment ?? 'test'),
+      },
       stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
       windowsHide: true,
     },
@@ -149,6 +168,124 @@ async function logs(type: 'application' | 'request') {
       .map((line) => line.split(' || ')),
   );
 }
+
+// 测试方法：在子进程工作目录的 config/ 创建测试配置，不传 --config，仅通过 APP_ENV 选择环境后启动真实入口。
+// 验证点：
+// 1. 情况：未提供配置目录参数。预期结果：读取工作目录下 config/test.yaml，健康接口返回 200 和 live 数据。
+// 2. 情况：检查结束后派发 SIGTERM。预期结果：进程以 0 退出且标准错误为空。
+it('未指定配置目录时读取工作目录下的 config', async () => {
+  await mkdir(join(directory, 'config'));
+  await writeFile(join(directory, 'config/test.yaml'), stringify(config));
+  const origin = await start({ args: [], configEnvironment: 'unused' });
+  await message('ready');
+  const reply = await fetch(origin + '/api/health/live');
+  expect(reply.status).toBe(200);
+  expect(await reply.json()).toMatchObject({
+    code: 'OK',
+    data: { status: 'live' },
+  });
+  child?.send({ type: 'signal', signal: 'SIGTERM' });
+  await expect(closed).resolves.toEqual({ code: 0, signal: null });
+  expect(stderr).toBe('');
+}, 10_000);
+
+// 测试方法：只创建 development.yaml，通过 --env development 启动真实入口，分别不提供 APP_ENV 或提供 test/非法值。
+// 验证点：
+// 1. 情况：APP_ENV 缺失、不同或非法。预期结果：命令行环境始终优先，读取 development.yaml，健康接口成功。
+// 2. 情况：通过 SIGTERM 结束服务。预期结果：自行以 0 退出，标准错误为空。
+it.each([null, 'test', 'invalid'])(
+  '命令行环境优先于 APP_ENV 并可独立使用：%s',
+  async (environment) => {
+    const origin = await start({
+      environment,
+      configEnvironment: 'development',
+      args: ['--config', directory, '--env', 'development'],
+    });
+    await message('ready');
+    const reply = await fetch(origin + '/api/health/live');
+    expect(reply.status).toBe(200);
+    expect(await reply.json()).toMatchObject({
+      code: 'OK',
+      data: { status: 'live' },
+    });
+    child?.send({ type: 'signal', signal: 'SIGTERM' });
+    await expect(closed).resolves.toEqual({ code: 0, signal: null });
+    expect(stderr).toBe('');
+  },
+  10_000,
+);
+
+// 测试方法：准备无效的默认 config/test.yaml，再分别使用相对、绝对 --config 指向有效配置并启动真实入口。
+// 验证点：
+// 1. 情况：指定配置目录。预期结果：优先读取指定目录，忽略无效默认配置，健康接口返回 200 和 live 数据。
+// 2. 情况：检查后派发 SIGTERM。预期结果：进程以 0 退出且标准错误为空。
+it.each(['相对路径', '绝对路径'])(
+  '显式配置目录覆盖默认目录：%s',
+  async (kind) => {
+    await mkdir(join(directory, 'config'));
+    await writeFile(join(directory, 'config/test.yaml'), '{}');
+    const origin = await start({
+      args: ['--config', kind === '相对路径' ? '.' : directory],
+    });
+    await message('ready');
+    const reply = await fetch(origin + '/api/health/live');
+    expect(reply.status).toBe(200);
+    expect(await reply.json()).toMatchObject({
+      code: 'OK',
+      data: { status: 'live' },
+    });
+    child?.send({ type: 'signal', signal: 'SIGTERM' });
+    await expect(closed).resolves.toEqual({ code: 0, signal: null });
+    expect(stderr).toBe('');
+  },
+  10_000,
+);
+
+// 测试方法：准备有效根配置及默认 config/，分别启动缺失环境、非法或空命令行参数、缺失指定目录或环境文件的入口进程。
+// 验证点：
+// 1. 情况：最终环境或目录无效。预期结果：自行以 1 退出且错误指出环境、目录或配置文件，不回退到有效配置。
+// 2. 情况：启动失败。预期结果：未创建日志目录，所分配端口拒绝新连接。
+it.each([
+  ['环境均缺失', null, 'missing-env', /运行环境.*--env.*APP_ENV/],
+  ['命令行环境非法', 'test', 'invalid-env', /运行环境.*--env.*APP_ENV/],
+  ['命令行环境为空', 'test', 'empty-env', /运行环境.*--env.*APP_ENV/],
+  ['指定目录不存在', 'test', 'missing-directory', /test\.yaml.*无法读取文件/],
+  ['指定目录为空', 'test', 'empty-directory', /配置目录不能为空/],
+  ['默认目录不存在', 'test', 'missing-default', /test\.yaml.*无法读取文件/],
+  [
+    '指定环境文件不存在',
+    'test',
+    'missing-file',
+    /production\.yaml.*无法读取文件/,
+  ],
+] as const)(
+  '拒绝无效启动选择且不回退：%s',
+  async (_label, environment, scenario, expected) => {
+    if (scenario !== 'missing-default') {
+      await mkdir(join(directory, 'config'));
+      await writeFile(join(directory, 'config/test.yaml'), stringify(config));
+    }
+    const args: Record<string, string[]> = {
+      'missing-env': ['--config', directory],
+      'invalid-env': ['--config', directory, '--env', 'preview'],
+      'empty-env': ['--config', directory, '--env='],
+      'missing-directory': ['--config', 'missing'],
+      'empty-directory': ['--config='],
+      'missing-default': [],
+      'missing-file': ['--config', directory, '--env', 'production'],
+    };
+    const origin = await start({ environment, args: args[scenario] });
+    await expect(closed).resolves.toEqual({ code: 1, signal: null });
+    expect(stderr).toMatch(expected);
+    await expect(stat(config.logging.directory)).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+    await expect(
+      fetch(origin, { signal: AbortSignal.timeout(1000) }),
+    ).rejects.toMatchObject({ cause: { code: 'ECONNREFUSED' } });
+  },
+  10_000,
+);
 
 // 测试方法：以真实编译入口启动子进程，分别注入非法环境和越界端口，等待进程自行退出。
 // 验证点：
