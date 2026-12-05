@@ -9,6 +9,8 @@ import { createLogger } from '../../../../src/backend/logging/logger.js';
 import { requestLogging } from '../../../../src/backend/api/middleware/request-log.js';
 import { listen } from '../../../support/http.js';
 
+// 将日志文件上限设为 1024 字节并连续写入十条应用事件，关闭 logger 后立即读取文件，
+// 验证产生多个轮转文件、最后一条记录已落盘，以及含 token 的事件名和 Bearer 字段值原样保留。
 it('rotates log files at the configured size and drains the latest record', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'web-logs-roll-'));
   const logger = await createLogger({
@@ -44,6 +46,8 @@ it('rotates log files at the configured size and drains the latest record', asyn
   }
 });
 
+// 将当天请求日志的文件位置预先创建为目录以触发写入失败，再通过真实 HTTP 访问存活接口，
+// 验证接口仍返回 200，且 stderr 恰好收到一次日志写入失败提示。
 it('reports a log file failure to stderr and keeps serving requests', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'web-logs-fault-'));
   const day = new Date().toISOString().slice(0, 10);
@@ -83,6 +87,11 @@ it('reports a log file failure to stderr and keeps serving requests', async () =
   }
 });
 
+// 在 warn 阈值下依次触发带 cause 的异常、启动事件、未知路由和响应前断连，关闭后解析真实日志文件，
+// 验证 500、404 响应和三个请求各自唯一的开始及结束记录，异常请求前后共享标识并分别保留原始及模板路径，
+// 404 保留原始路径，500 记录 INTERNAL_ERROR/completed，断连状态为占位符，启动事件及原始结构化字段仍被保留。
+// 验证仅有一条异常日志并关联对应请求，保留 cause 名称、消息和堆栈，查询值不进入请求日志，
+// 异常消息中的分隔符和换行被转义，且请求日志文件名包含日期。
 it('correlates request and exception records and records an abort once', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'web-logs-'));
   const logger = await createLogger({

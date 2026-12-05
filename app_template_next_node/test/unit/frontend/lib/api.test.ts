@@ -6,6 +6,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// 依次模拟合法健康响应和缺少字段的响应，通过客户端发起检查，验证请求使用同源路径且禁用缓存，
+// 合法响应返回 true，不符合共享契约的响应返回 false。
 it('checks the same-origin health route and validates its response', async () => {
   const fetcher = vi
     .fn()
@@ -27,6 +29,8 @@ it('checks the same-origin health route and validates its response', async () =>
   await expect(checkService(new AbortController().signal)).resolves.toBe(false);
 });
 
+// 使用响应随取消信号拒绝的模拟请求和可控时钟，分别由调用方取消及触发十毫秒超时，
+// 验证主动取消抛出 AbortError，超时则返回 false。
 it('distinguishes caller cancellation from an expired check', async () => {
   vi.useFakeTimers();
   vi.stubGlobal(
