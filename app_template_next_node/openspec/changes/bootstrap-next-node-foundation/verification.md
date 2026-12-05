@@ -101,3 +101,13 @@ Vitest 度量只包括其进程内执行的代码。React 渲染、Next.js 代�
 - 完整性、正确性及设计一致性核验通过，10 项任务全部完成。浏览器、构建和独立运行本轮未重跑，复用此前有效验证，未宣称默认 `npm run test:all` 通过。认证、权限、冲突和限频尚未接入，其测试继续归对应能力。
 
 本轮复验通过，当前 change 状态为已验收，尚未归档。
+
+## 健康契约组织重构复验
+
+- 日期为 2026-12-05（Asia/Shanghai），验证及独立审查比较基准为 `abbbf4a`，范围为 `src/contracts/api/health.ts`、`src/backend/api/routes.ts`、`src/frontend/lib/api.ts` 的工作区修改及本记录。技术栈和规范版本沿用前述记录，执行环境为 Windows、Node.js 24.11.0。
+- 原路径、数据 Schema 和响应 Schema 聚合为 `liveContract`，前后端同步使用其属性。对照 `specs/http-api/spec.md` 和 `specs/web-runtime/spec.md`，接口路径、HTTP 状态、JSON 字段、健康状态和应用码校验保持等价。仓库中无旧导出名称引用，内部导出调整不改变对外 HTTP 契约。纯重构复用已有行为测试，无需制造 RED，未增加任务或修改规格。
+- `npm test -- --coverage` 为 5 个文件、62 个用例全部通过。`npm run typecheck`、`npm run lint`、`npm run format:check` 和 `npm run spec:validate` 均通过，严格规格校验 6 项通过。
+- `npm run build` 通过，重新生成后端及前端静态产物。随后设置 `TEST_WEB_MODE=static` 执行 `npm run test:e2e`，使用本轮新产物，2 个 Chromium 用例通过，验证同源健康检查及加载、不可用和重试恢复。默认 Next 开发模式本轮未执行，不以静态模式结果代替默认模式验证。
+- 独立子 Agent 直接核对原始规范、三文件差异、契约及引用，复跑客户端和日志集成共 20 个用例通过，规格校验 6 项通过。未发现缺陷或阻塞问题，主 Agent 核实构建、测试及审查结果。最低 Node.js 版本和干净安装未重复执行，复用既有验证。
+
+本轮复验通过，三处契约重构可提交，当前 change 保持已验收、未归档。
