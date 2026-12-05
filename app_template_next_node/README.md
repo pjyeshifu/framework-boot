@@ -9,9 +9,15 @@ Next.js 前端与 Express 后端的应用工程。
 1. 安装 Node.js >= 22.12.0 和 npm。
 2. 执行 `npm ci` 安装锁定依赖、`npm run typecheck` 检查类型、`npm run openspec -- list` 确认 OpenSpec CLI 可读取变更目录。
 3. 需要运行 UI 测试时，执行 `npm run test:e2e:install` 安装 Playwright 配套 Chromium。
-4. 启动时通过 `--env` 或环境变量 `APP_ENV` 选择 `development`、`test` 或 `production`，命令行参数优先，两者均未提供或最终值非法时启动失败。配置目录默认为 `config/`，可通过 `--config` 覆盖。环境变量可参考 `.env.example`。
+4. 按下述运行配置说明选择应用环境和配置目录，环境变量可参考 `.env.example`。
 
-配置目录和日志目录的相对路径从启动命令的工作目录解析。每次启动只加载对应环境的一份 YAML。`${变量名}` 引用环境变量。需要允许挂载密钥时，声明 `{ env: SERVICE_VALUE, fileEnv: SERVICE_VALUE_FILE }` 并提供其中一个来源。文件来源的变量值为文件路径。
+### 运行配置
+
+配置目录默认为当前工作目录下的 `config/`，可通过 `--config` 指定其他相对或绝对目录。运行环境按 `--env`、`APP_ENV` 的顺序选择，仅允许 `development`、`test`、`production`；两者均未提供或最终值非法时启动失败。每次只加载选定环境的 `<环境名>.yaml`，显式参数无效或文件缺失时不会回退到其他目录或环境。
+
+配置目录和日志目录的相对路径从启动命令的工作目录解析。`${变量名}` 引用环境变量。需要允许挂载密钥时，声明 `{ env: SERVICE_VALUE, fileEnv: SERVICE_VALUE_FILE }` 并提供其中一个来源。文件来源的变量值为文件路径。
+
+`NODE_ENV` 仅表示框架运行模式；测试与生产部署均可使用 `NODE_ENV=production`，应用环境分别选择 `test`、`production`。
 
 ### OpenSpec 命令行工具
 
@@ -40,7 +46,7 @@ npm run build:backend
 npm run start:server -- --env development
 ```
 
-默认读取当前工作目录下的 `config/development.yaml`。指定其他目录可执行 `npm run start:server -- --env development --config D:\configs\my-app`。也可设置 `$env:APP_ENV = 'development'` 后执行 `npm run start:server`，保留环境变量启动方式；显式参数无效或文件缺失时不会回退到其他目录或环境。
+此命令读取 `config/development.yaml`。指定其他目录可执行 `npm run start:server -- --env development --config D:\configs\my-app`。也可设置 `$env:APP_ENV = 'development'` 后执行 `npm run start:server`。
 
 后端默认监听 `127.0.0.1:3100`。存活探测为 `GET /api/health/live`。开发和测试环境默认可从 `/api/docs` 查看接口文档，OpenAPI JSON 路径为 `/api/openapi.json`。生产环境默认关闭文档。
 
