@@ -6,6 +6,7 @@
 
 - [x] 1.1 根目录精确锁定运行和开发依赖，复用 OpenSpec、Vitest 和 Playwright，建立共享与分端 TypeScript 配置，以及 ESLint、Prettier 及根脚本。以干净 `npm ci`、`npm run typecheck`、`npm run lint` 和 `npm run format:check` 验证，并检查最低 Node.js 版本。
 - [x] 1.2 实现[分环境配置](specs/runtime-configuration/spec.md)及 `.env.example`，补齐 README 启动步骤。测试合法环境、YAML 注入后的类型转换、未声明环境变量、无效或冲突配置、挂载密钥和脱敏退出。
+- [x] 1.3 补齐[配置加载](specs/runtime-configuration/spec.md)的三组边界验证：端口上下界及非法数字、布尔值转换与非法文本，外部声明仅环境来源成功、来源缺失及挂载文件不存在失败，空 YAML、必需分组缺失和字段拼写错误拒绝加载。通过 loadConfig 公开接口与临时文件验证，错误指出配置位置且不回显输入，复用已有来源冲突和挂载成功覆盖。
 
 ## 2. HTTP 与日志
 
