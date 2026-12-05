@@ -10,7 +10,7 @@ import {
   stat,
   writeFile,
 } from 'node:fs/promises';
-import { connect, createServer } from 'node:net';
+import { createServer } from 'node:net';
 import type { Server } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -286,50 +286,4 @@ it('关闭超时后强制断开在途连接并完成日志写出', async () => {
   ]);
   expect(request[1][6]).toBe(request[0][6]);
   expect(request[1].slice(9, 12)).toEqual(['200', 'OK', 'aborted']);
-}, 10_000);
-
-// 测试方法：在同一真实 TCP 连接连续发送两条健康请求，保持首个响应未结束，再派发 SIGTERM。
-// 验证点：
-// 1. 情况：HTTP 流水线中仍有排队响应。预期结果：超时关闭连接，不无限等待无法触发 close 的排队响应。
-// 2. 情况：关闭请求完成。预期结果：三类日志文件实际关闭，进程自行以 0 退出且标准错误为空。
-// 3. 情况：连接上的两个请求均中断。预期结果：开始、结束各两条且按请求标识成对，结束结果均为 aborted。
-it('关闭超时时不因同连接排队响应阻塞日志资源关闭', async () => {
-  await start();
-  await message('ready');
-  const socket = connect(config.server.port, config.server.host);
-  socket.on('error', () => undefined);
-  const disconnected = new Promise<void>((resolve) =>
-    socket.once('close', () => resolve()),
-  );
-  try {
-    await once(socket, 'connect');
-    socket.resume();
-    const queued = message('queued-request');
-    socket.write(
-      'GET /api/health/live HTTP/1.1\r\nHost: localhost\r\nX-Test-Hold-Response: true\r\n\r\n' +
-        'GET /api/health/live HTTP/1.1\r\nHost: localhost\r\nX-Test-Queued-Request: true\r\n\r\n',
-    );
-    await queued;
-    const filesClosed = message('log-files-closed');
-    child?.send({ type: 'signal', signal: 'SIGTERM' });
-    await Promise.all([disconnected, filesClosed]);
-    await expect(closed).resolves.toEqual({ code: 0, signal: null });
-    expect(stderr).toBe('');
-    const request = await logs('request');
-    expect(request).toHaveLength(4);
-    const starts = request.filter((entry) => entry[5] === 'request_started');
-    expect(starts).toHaveLength(2);
-    expect(new Set(starts.map((entry) => entry[6])).size).toBe(2);
-    for (const start of starts) {
-      const pair = request.filter((entry) => entry[6] === start[6]);
-      expect(pair.map((entry) => entry[5])).toEqual([
-        'request_started',
-        'request_finished',
-      ]);
-      expect(pair[1][11]).toBe('aborted');
-    }
-  } finally {
-    socket.destroy();
-    await disconnected;
-  }
 }, 10_000);

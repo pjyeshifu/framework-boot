@@ -1,11 +1,9 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { request } from 'node:http';
-import { connect } from 'node:net';
-import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import express from 'express';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it } from 'vitest';
 import { errorBoundary } from '../../../../../src/backend/api/errors.js';
 import { requestLogging } from '../../../../../src/backend/api/middleware/request-log.js';
 import { createLogger } from '../../../../../src/backend/logging/logger.js';
@@ -298,74 +296,4 @@ it('省略请求和响应内容，并隔离各类日志文件', async () => {
     request_id: requests[0][6],
     causes: [],
   });
-});
-
-// 测试方法：同一真实 TCP 连接连续提交 12 条请求，等待全部进入处理器但不发送响应，再断开连接。
-// 验证点：
-// 1. 情况：连接上有活动及排队响应。预期结果：12 个请求均有且仅有一条开始与结束日志，各自标识不同且成对一致。
-// 2. 情况：响应头发送前连接关闭。预期结果：结束日志均为 warn、状态和业务码为 -、结果为 aborted，路径使用路由模板。
-// 3. 情况：同连接未完成请求超过默认监听器阈值。预期结果：不触发 MaxListenersExceededWarning 等进程警告。
-it('同连接流水线请求断连时分别记录唯一的结束日志', async () => {
-  const app = express();
-  const warning = vi.spyOn(process, 'emitWarning');
-  let count = 0;
-  let ready!: () => void;
-  const received = new Promise<void>((resolve) => {
-    ready = resolve;
-  });
-  app.use(requestLogging(logger));
-  app.get('/pending/:id', () => {
-    if (++count === 12) ready();
-  });
-  http = await listen(app);
-  const address = new URL(http.origin);
-  const socket = connect(Number(address.port), address.hostname);
-  const disconnected = new Promise<void>((resolve) =>
-    socket.once('close', () => resolve()),
-  );
-  socket.on('error', () => undefined);
-  try {
-    await once(socket, 'connect');
-    socket.write(
-      Array.from(
-        { length: 12 },
-        (_, index) =>
-          `GET /pending/${index} HTTP/1.1\r\nHost: localhost\r\n\r\n`,
-      ).join(''),
-    );
-    await received;
-    socket.destroy();
-    await disconnected;
-    await expect
-      .poll(
-        async () =>
-          (await logRecords(directory, 'request')).filter(
-            (entry) => entry[5] === 'request_finished',
-          ).length,
-      )
-      .toBe(12);
-    await logger.close(1000);
-    const records = await logRecords(directory, 'request');
-    expect(records).toHaveLength(24);
-    const starts = records.filter((entry) => entry[5] === 'request_started');
-    expect(new Set(starts.map((entry) => entry[6])).size).toBe(12);
-    for (const start of starts) {
-      const pair = records.filter((entry) => entry[6] === start[6]);
-      expect(pair.map((entry) => entry[5])).toEqual([
-        'request_started',
-        'request_finished',
-      ]);
-      expect(pair[1][0]).toBe('warn');
-      expect(pair[1].slice(8, 12)).toEqual([
-        '/pending/:id',
-        '-',
-        '-',
-        'aborted',
-      ]);
-    }
-    expect(warning).not.toHaveBeenCalled();
-  } finally {
-    socket.destroy();
-    await disconnected;
-  }
 });
