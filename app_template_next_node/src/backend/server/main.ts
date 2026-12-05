@@ -19,7 +19,15 @@ async function main() {
       requestLog: requestLogging(logger),
       logError: logger.error,
     });
+    const connections = new Set<Promise<void>>();
     const server = app.listen(config.server.port, config.server.host);
+    server.on('connection', (socket) => {
+      const closed = new Promise<void>((resolve) => {
+        socket.once('close', resolve);
+      });
+      connections.add(closed);
+      void closed.then(() => connections.delete(closed));
+    });
     try {
       await once(server, 'listening');
     } catch {
@@ -33,7 +41,8 @@ async function main() {
       timer.unref();
       server.close(() => {
         clearTimeout(timer);
-        void logger.close(deadline);
+        // 强制断连时监听关闭早于连接 close，等其响应结束日志入队后再关闭日志。
+        void Promise.all(connections).then(() => logger.close(deadline));
       });
     };
     process.once('SIGINT', stop);

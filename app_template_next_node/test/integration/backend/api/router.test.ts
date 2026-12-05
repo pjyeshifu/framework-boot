@@ -124,6 +124,7 @@ afterEach(async () => {
 // 2. 情况：创建成功响应。预期结果：信封包含 OK、成功文案、数据和 null trace_id。
 // 3. 情况：删除成功。预期结果：返回 204 且响应体为空。
 // 4. 情况：处理器返回额外内部字段。预期结果：最终响应仅包含出参契约字段，处理器收到已校验的 body。
+// 5. 情况：应用返回 HTTP 响应。预期结果：不包含 X-Powered-By 响应头。
 it('按共享契约返回创建成功信封和空删除响应', async () => {
   const internalData = { name: 'example', privateValue: 'private-output' };
   handle.mockResolvedValueOnce(internalData);
@@ -133,6 +134,7 @@ it('按共享契约返回创建成功信封和空删除响应', async () => {
     body: '{"name":"example"}',
   });
   expect(reply.status).toBe(201);
+  expect(reply.headers.has('x-powered-by')).toBe(false);
   expect(reply.headers.get('location')).toBe('/api/v1/examples/example');
   expect(await reply.json()).toEqual({
     code: 'OK',
