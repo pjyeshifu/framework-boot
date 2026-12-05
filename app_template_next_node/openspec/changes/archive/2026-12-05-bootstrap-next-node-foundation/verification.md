@@ -159,3 +159,16 @@ Vitest 度量只包括其进程内执行的代码。React 渲染、Next.js 代�
 - 独立子 Agent 直接读取工程规范、源代码、测试、README 和 change 产物，独立复跑入口及配置共 34 个用例通过。审查确认显式空值不被默认值吞掉、环境对象不污染进程、目录按工作目录解析且不存在错误回退，未发现缺陷或阻塞问题。主 Agent 复核完整回归和审查结果，任务 13/13 完成，规格完整性、实现正确性及设计一致性核验通过。
 
 本轮复验通过，当前 change 保持已验收、未归档。
+
+## 用户验收确认
+
+- 确认日期为 2026-12-05（Asia/Shanghai），用户确认本 change 无问题并同意验收。核验基准为当前 commit `94af1ac146e41b111d814eeb472ddb8560763abc`，本次仅补充本节记录，无实现修改。
+- 当前 change 的源码、测试、配置、构建脚本、依赖和规划产物与已验证的 `cce77c4` 一致，复用上述 84 个 Vitest、2 个静态模式浏览器用例及独立审查结果；原有验证范围和限制仍适用。本次执行 `npm run spec:validate`，严格校验 6 项通过。
+- OpenSpec 任务为 13/13 完成，完整性、正确性和设计一致性核验通过，无未解决的验收阻塞项。验收通过，尚未归档；本次不执行 commit 或 push。
+
+## 归档确认
+
+- 日期为 2026-12-05（Asia/Shanghai），用户授权归档并 commit、push。归档基准为 `94af1ac146e41b111d814eeb472ddb8560763abc`，保留上述用户验收确认和既有验证证据，本次不修改实现。
+- 归档前已同步并核验：将 http-api、runtime-configuration、service-logging、web-runtime 四份新增能力规格同步到 openspec/specs/，逐份比较 Purpose、全部要求及场景，内容一致且主规格不包含增量操作标题。`npm run openspec -- validate --specs --strict` 为 4 项通过，任务为 13/13 完成。
+- 归档目录为 openspec/changes/archive/2026-12-05-bootstrap-next-node-foundation/，保留元数据、提案、设计、任务、规格增量和本验收记录；此前各节状态为对应阶段的历史记录。当前 change 已验收并归档，不触发应用版本发布或部署。
+- 归档后 `npm run spec:validate` 严格校验为 9 项通过（5 个待实施 change、4 份有效规格），活动变更列表已移除本 change。已核对归档文件、规格同步内容及相对文档链接；源码无变化，复用已验收测试及审查证据。
