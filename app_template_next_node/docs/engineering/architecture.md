@@ -98,14 +98,15 @@ app/
 │   ├── frontend/             # Next.js 项目根目录
 │   ├── backend/              # TypeScript 后端及独立类型检查配置
 │   └── cli/                  # TypeScript CLI 客户端（按需创建）
-├── test/                     # 测试代码
+├── test/                     # 自动化测试
+│   ├── config.yaml           # 自动化测试配置（按需创建）
 │   ├── unit/                 # 单元测试
 │   ├── integration/          # 集成测试
 │   ├── e2e/                  # UI 测试
 │   ├── performance/          # 性能测试
 │   ├── evaluation/           # AI 数据集测评
 │   ├── fixtures/             # 测试样本资源与专用页面
-│   └── support/              # 测试辅助代码与专用配置（按需创建）
+│   └── support/              # 测试辅助代码（按需创建）
 └── test-result/              # 测试运行结果，执行测试时生成
 ```
 
