@@ -54,9 +54,11 @@ npm run start:server -- --env development
 
 ### 测试
 
-`npm run typecheck`、`npm run lint` 和 `npm run format:check` 分别检查类型、静态规则和格式。`npm test` 运行 Vitest，`npm test -- --coverage` 生成覆盖率报告。
+`npm run typecheck` 检查 TypeScript 类型，`npm test` 运行全部 Vitest 测试，`npm run test:e2e` 运行 Chromium UI 测试，`npm run test:e2e:report` 查看 HTML 报告。
 
-`npm run test:e2e` 构建后端并启动开发服务运行 Chromium 测试。验证静态产物时先执行 `npm run build`，再设置 `TEST_WEB_MODE=static` 后运行同一测试命令。测试占用本地端口 3101 和 3310。
+`npm run lint` 和 `npm run format:check` 分别检查静态规则和格式，`npm test -- --coverage` 生成覆盖率报告。
+
+UI 测试命令会构建后端并启动开发服务。验证静态产物时先执行 `npm run build`，再设置 `TEST_WEB_MODE=static` 后运行同一测试命令。测试占用本地端口 3101 和 3310。
 
 ### 定时任务
 

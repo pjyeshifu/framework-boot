@@ -24,7 +24,7 @@
 | --- | --- | --- |
 | API | net/http、chi、Huma、RESTful API | RESTful 后端基线 |
 | API 参数 | Go struct、Huma JSON Schema | 入参、出参 Schema 与参数校验 |
-| API 文档 | OpenAPI、Huma、Swagger UI | 从 Go 契约与路由注册信息生成接口文档 |
+| API 文档 | OpenAPI、Huma、Swagger UI | 从 Schema 与路由注册信息生成文档 |
 | API 限频 | golang.org/x/time/rate、共享计数存储适配 | API 请求限频 |
 | MCP | MCP 官方 Go SDK | 实现 MCP 协议及工具、资源等入口处理 |
 | CLI | Commander | 定义命令、选项及帮助信息，提供 CLI 入口处理 |
@@ -86,7 +86,7 @@ app/
 │   └── engineering/          # 架构、编码、测试专项规范及 VERSION
 ├── config/                   # 分环境 YAML 配置（待创建）
 ├── db/                       # 数据库迁移资源
-│   └── migrations/           # 版本迁移
+│   └── migrations/           # 按数据源及版本组织迁移文件
 ├── deploy/                   # Dockerfile、Compose 文件及 Nginx 配置
 ├── dist/                     # 最终交付产物，构建时生成
 │   ├── frontend/             # 前端静态导出文件
@@ -100,6 +100,7 @@ app/
 │   │   ├── go.sum            # Go 依赖内容校验记录
 │   │   ├── cmd/              # 程序入口
 │   │   │   ├── server/       # 常驻服务入口 main.go
+│   │   │   ├── migrate/      # 迁移命令入口 main.go
 │   │   │   └── jobs/         # 按需：定时任务及 Worker 入口 main.go
 │   │   ├── internal/         # 后端内部实现
 │   │   └── test/

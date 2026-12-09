@@ -78,15 +78,13 @@ app/
 ├── eslint.config.mjs         # ESLint 静态检查规则、适用范围及忽略项
 ├── .prettierrc.json          # Prettier 代码格式规则
 ├── .prettierignore           # Prettier 忽略范围
-├── vitest.config.ts          # Vitest 单元测试与集成测试配置
-├── playwright.config.ts      # Playwright UI 测试配置
 ├── .env.example              # 环境变量名称及占位值模板
 ├── openspec/                 # OpenSpec 配置、有效规格及变更记录
 ├── docs/                     # 应用文档
 │   └── engineering/          # 架构、编码、测试专项规范及 VERSION
 ├── config/                   # 分环境 YAML 配置
 ├── db/                       # 数据库迁移资源
-│   └── migrations/           # 版本迁移
+│   └── migrations/           # 按数据源及版本组织迁移文件
 ├── deploy/                   # Dockerfile、Compose 文件及 Nginx 配置
 ├── dist/                     # 最终交付产物，构建时生成
 │   ├── frontend/             # 前端静态导出文件
@@ -99,7 +97,9 @@ app/
 │   ├── backend/              # TypeScript 后端及独立类型检查配置
 │   └── cli/                  # TypeScript CLI 客户端（按需创建）
 ├── test/                     # 自动化测试
-│   ├── config.yaml           # 自动化测试配置（按需创建）
+│   ├── vitest.config.ts      # Vitest 单元测试与集成测试配置
+│   ├── playwright.config.ts  # Playwright UI 测试配置
+│   ├── config.yaml           # 自动化测试配置
 │   ├── unit/                 # 单元测试
 │   ├── integration/          # 集成测试
 │   ├── e2e/                  # UI 测试

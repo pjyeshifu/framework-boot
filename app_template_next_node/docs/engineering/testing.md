@@ -67,12 +67,12 @@
 - 重构保持有效行为覆盖、缺陷回归场景及断言强度；删除用例须以已确认的规格变化或等效覆盖为依据，不因断言形式相似而合并不同场景。
 - 测试用例负责准备条件、执行操作及断言结果；重构后重跑全部测试，移动或重命名时同步调整导入和路径引用，并确认运行器仍能收集全部用例。
 - `test/fixtures/` 存放较大、文件型或值得独立维护的样本资源，如 JSON 输入与预期结果、模拟接口响应、CSV、图片、PDF、数据库种子数据及测试专用页面；不要求多处共用，简单数据直接写在用例中。不放业务实现、测试用例、连接配置或运行报告，不使用真实敏感数据。
-- `test/support/` 按需存放测试专用的配置加载、连接准备、数据清理及模拟服务启动等辅助代码；单个用例的简单辅助逻辑可就近维护。正式数据库客户端、连接池及 API 中间件仍由 `src/backend/` 提供，测试复用其实现。
+- `test/support/` 存放测试专用辅助代码：`config.ts` 按文件路径加载并校验所需配置分组及数据源，提供只读配置；连接准备、数据清理及模拟服务启动等按需补充，单个用例的简单辅助逻辑可就近维护。正式数据库客户端、连接池及 API 中间件仍由 `src/backend/` 提供，测试复用其实现。
 - `fixtures/`、`support/` 下的模块专用资源按组件及模块归类，跨模块共用的资源按用途命名并放在公共位置。
 
 ### 测试覆盖率
 
-- 使用与 Vitest 版本一致的 `@vitest/coverage-v8`，由 `vitest.config.ts` 统一配置。日常 TDD 和监听模式默认关闭覆盖率；change 验收时对适用的 Vitest 测试开启，纯文档等不涉及行为的变更按适用检查处理。
+- 使用与 Vitest 版本一致的 `@vitest/coverage-v8`，由 `test/vitest.config.ts` 统一配置。日常 TDD 和监听模式默认关闭覆盖率；change 验收时对适用的 Vitest 测试开启，纯文档等不涉及行为的变更按适用检查处理。
 - 统计 `src/` 下的 TypeScript 源码，包含未被测试执行的文件，排除类型声明。覆盖率仅反映本次 Vitest 执行范围，Playwright UI 测试另行运行。
 - 查看语句、分支、函数及行覆盖率，检查本次变更关键逻辑的未覆盖部分，按风险补充测试或说明覆盖限制；不以覆盖率数值代替行为断言，最低阈值按项目风险另行确定。
 
@@ -82,9 +82,8 @@
 
 | 类别 | 位置 | 加载与职责 |
 | --- | --- | --- |
-| 运行器配置 | `vitest.config.ts`、`playwright.config.ts` | 由对应运行器自动读取，配置用例收集、并发、超时、浏览器及报告 |
-| 自动化测试配置 | `test/config.yaml`（按需创建） | 服务端口、日志、API 文档开关及外部依赖 |
-| 测试配置入口 | `test/support/config.ts`（按需创建） | 按文件路径加载并校验测试约束，提供只读配置 |
+| 运行器配置 | `test/vitest.config.ts`、`test/playwright.config.ts` | npm 脚本通过 `--config` 显式指定，配置用例收集、并发、超时、浏览器及报告 |
+| 自动化测试配置 | `test/config.yaml` | 服务端口、日志、API 文档开关及外部依赖 |
 
 - 各运行器仅收集对应测试目录的用例，禁止交叉收集。
 - 本地与 CI 的自动化测试共用一份 `test/config.yaml`。与测试部署使用的 `config/test.yaml`完全独立。
@@ -117,11 +116,11 @@
 
 | 命令 | 用途 |
 | --- | --- |
-| `npm test` | 运行 Vitest |
+| `npm test` | 运行全部 Vitest 测试，含需要真实 PostgreSQL 的用例 |
 | `npm test -- --coverage` | 运行 Vitest 并生成覆盖率报告 |
 | `npm run test:watch` | Vitest 监听 |
 | `npm test -- <测试文件路径>` | 单个 Vitest 文件，执行时替换占位路径 |
 | `npm run test:e2e` | 运行 UI 测试；被测应用的目标地址及启动方式随相关 change 配置 |
 | `npm run test:e2e -- --headed` | 可见浏览器 |
 | `npm run test:e2e:report` | 查看 HTML 报告 |
-| `npm run test:all` | 顺序运行 Vitest 与 Playwright 套件，不含类型检查、构建或预留的测试类型 |
+| `npm run test:all` | 顺序运行全部 Vitest 与 Playwright 套件，UI 测试前构建后端；不含类型检查或预留的测试类型 |

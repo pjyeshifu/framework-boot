@@ -2,7 +2,7 @@
 
 规定代码组织、入口与分层职责、依赖方向，以及代码与数据契约、前后端和公共能力的实现要求；不承载技术选型论证、变更流程或交付验收。
 
-目录图中的固定文件使用实际名称，按模块、任务或服务扩展的文件使用 `<模块名>.go`、`<任务名>.go`、`<服务名>.go` 等后端占位名称；占位项仅表示组织方式，不要求创建同名文件。未约定内部结构的目录不展开。
+目录图中的固定文件使用实际名称，按模块、任务或服务扩展的文件使用 `<模块名>.go`、`<任务名>.go`、`<服务名>.go` 等占位名称；占位项仅表示组织方式，不要求创建同名文件。未约定内部结构的目录不展开。
 
 ## 1. 通用原则
 
@@ -10,7 +10,7 @@
 
 - 初始化时采用用户提供的项目标识，或由 Coding Agent 根据仓库名或业务名称拟定。标识以小写英文字母开头，仅使用小写英文字母、数字和分隔词语的单个连字符，如 `inventory-sync`。初始化后保持稳定，产品展示名称变化时沿用原标识。
 - 应用根目录 `package.json` 的 `name` 是项目标识的唯一维护入口，`description` 根据项目用途填写。构建和部署从 `name` 派生所需名称，运行时按需由配置传入。
-- 命名范围包括应用包名、PostgreSQL 数据库名与 Schema 名、缓存键、OpenTelemetry 服务名、CLI 包名与命令名、Docker 镜像名、Compose 项目名及其生成的容器名、宿主机日志目录。
+- 命名范围包括应用包名、PostgreSQL 数据库名、缓存键、OpenTelemetry 服务名、CLI 包名与命令名、Docker 镜像名、Compose 项目名及其生成的容器名、宿主机日志目录。
 
 ### 项目公共配置
 
@@ -126,6 +126,8 @@ src/backend/
 ├── cmd/                      # 各程序的 package main
 │   ├── server/
 │   │   └── main.go           # 常驻服务启动入口
+│   ├── migrate/
+│   │   └── main.go           # 迁移命令入口，选择数据源及迁移目录
 │   └── jobs/                 # 按需：定时任务及 Worker
 │       └── main.go           # 定时任务启动入口
 ├── internal/                 # 仅供本模块及其子目录使用的后端实现
@@ -155,6 +157,7 @@ src/backend/
 
 - cmd/server/main.go 初始化资源，创建 internal/server/app.go 提供的应用并启动监听；应用接入 internal/api/ 及按需启用的 internal/mcp/、internal/websocket/。cmd/jobs/main.go 初始化资源并启动 internal/jobs/ 的任务调度。按包构建和运行，不只执行单个 main.go。
 - 启动入口仅协调资源初始化、能力启动及退出清理，业务逻辑放在对应模块；根 scripts/ 放工程辅助脚本，需要访问后端内部能力的 Go 一次性程序放在 cmd/<程序名>/，复用公共能力，不复制业务实现。
+- 根 package.json 统一提供服务、任务、CLI 及按需添加的脚本命令。
 
 ### 3.2 分层与职责
 
@@ -344,26 +347,33 @@ src/backend/internal/http/
 目录及文件职责如下，随功能实施创建：
 
 ```text
+src/backend/cmd/migrate/
+└── main.go                   # 迁移命令入口，选择数据源及迁移目录
 src/backend/internal/db/
+├── sources.go                # 按数据源名称管理客户端及统一关闭
 ├── postgres.go               # pgx stdlib 驱动的 sql.DB 共享连接池、连接生命周期及原生事务能力
+├── migrations/
+│   └── runner.go             # PostgreSQL 迁移执行、版本校验及加锁
 ├── relation/
 │   ├── client.go             # 复用共享连接池，提供 GORM 实例、事务入口及执行对象类型
 │   └── schema.go             # 关系表的 GORM 映射，按需拆分后汇总
-├── document/                 # 按需：JSONB 文档访问能力
-├── vector/                   # 按需：pgvector 向量访问能力
-├── graph/                    # 按需：Apache AGE 图访问能力
-└── search/                   # 按需：pg_search 搜索能力
+├── document/                 # 按需：JSONB 文档访问
+├── vector/                   # 按需：pgvector 向量访问
+├── graph/                    # 按需：Apache AGE 图访问
+└── search/                   # 按需：pg_search 搜索
 ```
 
-- 按存储能力组织访问代码，按底层技术管理连接；relation 表示关系数据库。当前各能力及 PostgreSQL 缓存共用 db/postgres.go，不按能力重复建池；引入其他数据库时新增对应技术客户端，能力目录仅在启用时创建。
-- db/postgres.go 通过 pgx stdlib 管理 sql.DB 连接池及原生事务，不依赖 GORM；db/relation/client.go 用既有 sql.DB 提供 GORM 适配，表映射由同目录 schema.go 维护。数据访问代码复用这些公共能力，不自行创建连接池、重复定义表映射或编写提交、回滚及连接释放逻辑。
-- PostgreSQL 客户端每个后端进程维护一个连接池，配置连接上限、等待及空闲超时、数据库语句超时；总连接预算考虑实例数。能力目录封装技术访问，具体业务查询按所选分层模式组织；引入数据访问层后，所属模块的持久化访问集中于该层。
+- 数据源在 `databases.<数据源名称>` 下独立配置，名称用于选择连接，`type` 用于选择校验及客户端实现。
+- 同一 PostgreSQL 数据源的关系、文档、向量、图、搜索及缓存访问共用连接池，不分别建池；对应目录按需创建。
+- `db/postgres.go` 通过 pgx stdlib 管理 sql.DB 连接池及原生事务，不依赖 GORM；`db/relation/client.go` 用既有 sql.DB 提供 GORM 适配，表映射由同目录 `schema.go` 维护。数据访问代码复用这些公共实现，不自行创建连接池、重复定义表映射或编写提交、回滚及连接释放逻辑。
+- 每个进程为每个 PostgreSQL 数据源维护一个连接池，分别配置连接上限、等待及空闲超时、数据库语句超时；配置连接上限时，合计所有连接同一数据库的数据源及服务、任务实例的连接数。
+- `relation/`、`document/`、`vector/`、`graph/`、`search/` 封装对应数据库操作，具体业务查询按所选分层模式组织；引入数据访问层后，所属模块的持久化访问集中于该层。
 
 #### 3.4.2 关系数据库
 
 ##### 结构定义与数据类型
 
-- PostgreSQL 数据库名和 Schema 名均使用 `<项目标识>`，并遵守 PostgreSQL 标识符长度限制。名称含连字符时，在 SQL 中用双引号引用。
+- PostgreSQL 数据库名使用 `<项目标识>-<数据源名称>`，Schema 名按业务需要确定。名称遵守 PostgreSQL 标识符长度限制，含连字符时在 SQL 中用双引号引用。
 - 数据库结构由 SQL migration 管理，GORM struct 同步维护类型映射；注释、触发器等由迁移创建，不在应用启动时调用 AutoMigrate 自动修改表结构。GORM 显式映射本项目表名及字段，不嵌入 gorm.Model，不启用隐式时间戳或软删除约定。
 
 | 项目 | 规则 |
@@ -386,7 +396,7 @@ src/backend/internal/db/
 
 ##### 数据迁移
 
-迁移目录统一命名为 `db/migrations/<版本>/`，版本唯一且可确定执行顺序，不附加名称。每个目录包含：
+迁移目录统一命名为 `db/migrations/<数据源名称>/<版本>/`，数据源名称与配置中的名称一致。以目标 database 为迁移单元，版本使用 14 位数字，在该数据库内唯一并按升序执行，不附加名称；多个数据源指向同一数据库时，保持迁移文件及版本历史一致。每个版本目录包含：
 
 | 文件 | 职责 |
 | --- | --- |
@@ -396,7 +406,8 @@ src/backend/internal/db/
 | data.sql | 必要数据迁移或数据初始化 |
 
 - 正常执行 upgrade → data，无数据变更保留说明；snapshot 不作为日常升级执行，不能代替数据备份。
-- 自定义执行器记录版本和校验值，加锁串行执行；已应用文件不可修改。ORM 不自动提供本项目四文件协议。
+- PostgreSQL 执行器在 `app_migrations.schema_migrations` 统一记录版本和校验值，按 database 加锁串行执行，不随 `defaultSchema` 改变；已应用文件不可修改。ORM 不自动提供本项目四文件协议。
+- 同一版本可修改多个业务 Schema 的对象，跨 Schema 引用显式限定对象名；`app_migrations` 专用于迁移管理。
 - 适用操作纳入事务，非事务 DDL 单独处理；rollback 考虑数据影响，不可逆操作声明限制。
 - 表结构按向后兼容设计，在约定兼容期内保持旧版应用可读写；字段重命名、类型变更、非空约束及删除等破坏性调整，采用先扩展、迁移数据与应用、再移除旧结构的方式。
 - 保证历史数据的完整性、关联关系及业务语义，明确存量数据校验、回填和异常处理，默认值不得伪造历史业务事实；新代码兼容历史记录，不因新增字段、约束或规则使合法历史数据无法正常读写和处理，经确认的转换或清理除外。
