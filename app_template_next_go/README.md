@@ -38,41 +38,30 @@ OpenSpec CLI 锁定为 `2.0.0`，采用 `spec-driven` 工作流。升级时同�
 
 ## 2. 本地构建与运行
 
-### 前端
+### 本地开发
 
-TODO：补充前端应用、本地开发与静态导出命令、访问地址。
+1. TODO：补充 `config/development.yaml`、环境变量模板和配置读取实现。
+2. TODO：补充 Go 后端开发启动及源码变化后自动重启命令。
+3. TODO：补充前端开发启动命令。
+4. TODO：补充本地页面和 API 文档地址。
 
-### 后端服务
+### 构建与运行产物
 
-运行产物为 `dist/backend/server`，Windows 添加 `.exe`。
+1. TODO：补充前后端构建命令。
+2. TODO：补充后端产物启动命令，产物为 `dist/backend/server`，Windows 添加 `.exe`。
+3. 使用静态服务器托管 `dist/frontend/`，将 `/api/` 转发到后端。
 
-后端实现并构建后，约定从应用根目录启动；以下为 PowerShell 示例，当前尚不可执行。
+TODO：补充单端构建命令。指定其他配置目录时，在后端启动命令后追加 `--config ./local-config`。
 
-```powershell
-.\dist\backend\server.exe --env development
-```
+### 检查与测试
 
-此命令读取 `config/development.yaml`。指定其他目录可执行 `.\dist\backend\server.exe --env development --config D:\configs\my-app`。也可设置 `$env:APP_ENV = 'development'` 后执行 `.\dist\backend\server.exe`。
+1. 执行 `npm run typecheck` 和 `npm run spec:validate` 检查类型和规格。TODO：补充代码规则、格式和统一检查命令。
+2. TODO：补充 `test/config.yaml`、测试资源及 Go 后端测试命令；首次执行 UI 测试前运行 `npm run test:e2e:install`。
+3. 执行 `npm run test:all` 运行全部测试，执行 `npm run test:e2e:report` 查看 UI 测试报告。
 
-TODO：补充后端服务实现、构建命令、健康检查和 API 文档入口。
+单独运行 Vitest 使用 `npm test`，运行 UI 测试使用 `npm run test:e2e`。TODO：补充覆盖率配置及 UI 测试的应用启动方式。
 
-### 测试
-
-`npm run typecheck` 检查 TypeScript 类型，`npm test` 运行全部 Vitest 测试，`npm run test:e2e` 运行 Chromium UI 测试，`npm run test:e2e:report` 查看 HTML 报告。
-
-TODO：补充静态规则与格式检查、覆盖率、Go 后端测试命令及 UI 测试的应用启动方式。
-
-### 定时任务
-
-运行产物为 `dist/backend/jobs`，Windows 添加 `.exe`。
-
-TODO：补充任务实现、构建命令、调度配置及执行记录查看和停止方式。
-
-### CLI 客户端
-
-启动命令为 `npm run cli -- <命令> [参数]`，执行 `dist/cli/main.js`。
-
-TODO：补充客户端实现、构建命令、使用示例和连接配置。
+Go 定时任务和 `cli` 尚未实现，暂不可用。
 
 ## 3. 部署与分发
 

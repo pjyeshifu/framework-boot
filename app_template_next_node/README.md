@@ -31,46 +31,30 @@ OpenSpec CLI 锁定为 `2.0.0`，采用 `spec-driven` 工作流。升级时同�
 
 ## 2. 本地构建与运行
 
-### 前端
+### 本地开发
 
-后端启动后，在另一个终端执行 `npm run dev:frontend`，访问 [本地状态页](http://127.0.0.1:3000)。开发服务默认将同源 `/api/` 请求转发到 `http://127.0.0.1:3100`，可通过 `BACKEND_ORIGIN` 指定后端地址。
+1. 参考 `.env.example`，在应用根 `.env` 中准备 `config/development.yaml` 引用的变量。
+2. 启动后端：`npm run dev:backend -- --env development`。
+3. 在另一个终端启动前端：`npm run dev:frontend`。
+4. 访问[本地页面](http://127.0.0.1:3000)或[API 文档](http://127.0.0.1:3100/api/docs)。源码变化自动更新，按 Ctrl+C 停止。
 
-执行 `npm run build:frontend` 将静态产物整理到 `dist/frontend/`。
+### 构建与运行产物
 
-### 后端服务
+1. 执行 `npm run build` 构建前后端。
+2. 执行 `npm run start:server -- --env development` 启动后端产物。
+3. 使用静态服务器托管 `dist/frontend/`，将 `/api/` 转发到后端。
 
-在 PowerShell 中执行下列命令。
+仅构建一端时，使用 `npm run build:backend` 或 `npm run build:frontend`。指定其他配置目录时，在后端启动命令后追加 `--config ./local-config`。
 
-```powershell
-npm run build:backend
-npm run start:server -- --env development
-```
+### 检查与测试
 
-此命令读取 `config/development.yaml`。指定其他目录可执行 `npm run start:server -- --env development --config D:\configs\my-app`。也可设置 `$env:APP_ENV = 'development'` 后执行 `npm run start:server`。
+1. 执行 `npm run check` 检查类型、代码规则、格式和规格。
+2. 准备 `test/config.yaml` 引用的测试变量及 PostgreSQL，首次执行 UI 测试前运行 `npm run test:e2e:install`。
+3. 执行 `npm run test:all` 运行全部测试，执行 `npm run test:e2e:report` 查看 UI 测试报告。
 
-后端默认监听 `127.0.0.1:3100`。存活探测为 `GET /api/health/live`。开发和测试环境默认可从 `/api/docs` 查看接口文档，OpenAPI JSON 路径为 `/api/openapi.json`。生产环境默认关闭文档。
+单独运行 Vitest 使用 `npm test`，运行 UI 测试使用 `npm run test:e2e`，生成覆盖率使用 `npm test -- --coverage`。
 
-`npm run build` 同时构建两端。后端入口位于 `dist/backend/server/main.js`。构建从 Git 注入 commit，也可在构建环境显式提供 `BUILD_COMMIT`。单独运行后端产物时，按产物中的包清单提供运行依赖，并在工作目录下准备 `config/` 或通过 `--config` 指定其他配置目录。
-
-### 测试
-
-`npm run typecheck` 检查 TypeScript 类型，`npm test` 运行全部 Vitest 测试，`npm run test:e2e` 运行 Chromium UI 测试，`npm run test:e2e:report` 查看 HTML 报告。
-
-`npm run lint` 和 `npm run format:check` 分别检查静态规则和格式，`npm test -- --coverage` 生成覆盖率报告。
-
-UI 测试命令会构建后端并启动开发服务。验证静态产物时先执行 `npm run build`，再设置 `TEST_WEB_MODE=static` 后运行同一测试命令。测试占用本地端口 3101 和 3310。
-
-### 定时任务
-
-启动命令为 `npm run start:jobs`，执行 `dist/backend/jobs/main.js`。
-
-TODO：补充任务实现、构建命令、调度配置及执行记录查看和停止方式。
-
-### CLI 客户端
-
-启动命令为 `npm run cli -- <命令> [参数]`，执行 `dist/cli/main.js`。
-
-TODO：补充客户端实现、构建命令、使用示例和连接配置。
+`start:jobs` 和 `cli` 尚未实现，暂不可用。
 
 ## 3. 部署与分发
 
