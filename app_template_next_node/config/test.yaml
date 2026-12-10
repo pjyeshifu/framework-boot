@@ -1,3 +1,19 @@
+databases:
+  primary:
+    type: postgres
+    host: ${POSTGRES_PRIMARY_HOST}
+    port: ${POSTGRES_PRIMARY_PORT}
+    user: ${POSTGRES_PRIMARY_USER}
+    password: ${POSTGRES_PRIMARY_PASSWORD}
+    database: framework-boot-next-node
+    defaultSchema: framework-boot-next-node
+    migration:
+      schema: migrations
+      table: versions
+    maxConnections: 2
+    connectionTimeoutMs: 500
+    idleTimeoutMs: 1000
+    statementTimeoutMs: 1000
 server:
   host: 127.0.0.1
   port: 3101

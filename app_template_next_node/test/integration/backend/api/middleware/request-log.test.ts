@@ -8,7 +8,7 @@ import { errorBoundary } from '../../../../../src/backend/api/errors.js';
 import { requestLogging } from '../../../../../src/backend/api/middleware/request-log.js';
 import { createLogger } from '../../../../../src/backend/logging/logger.js';
 import { logRecords } from '../../../../support/backend/logging.js';
-import { listen } from '../../../../support/http.js';
+import { listen } from '../../../../support/backend/http.js';
 
 let directory: string;
 let logger: Awaited<ReturnType<typeof createLogger>>;

@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import winston from 'winston';
 import DailyRotateFile from 'winston-daily-rotate-file';
 import type { Config } from '../config/index.js';
+import { summarizeError } from './error.js';
 
 function field(value: string | number) {
   return String(value)
@@ -20,34 +21,6 @@ function contextJson(value: Record<string, unknown>) {
     }
     return typeof item === 'bigint' ? item.toString() : item;
   });
-}
-
-function errorParts(value: unknown) {
-  const entry =
-    value instanceof Error
-      ? value
-      : new Error(typeof value === 'string' ? value : '非异常对象被抛出');
-  return {
-    name: entry.name,
-    message: entry.message,
-    stack: entry.stack ?? '-',
-  };
-}
-
-function summarizeError(value: unknown) {
-  const seen = new Set<unknown>([value]);
-  const causes = [];
-  let current = value;
-  while (
-    current instanceof Error &&
-    current.cause !== undefined &&
-    !seen.has(current.cause)
-  ) {
-    current = current.cause;
-    seen.add(current);
-    causes.push(errorParts(current));
-  }
-  return { ...errorParts(value), causes };
 }
 
 class LogFile extends DailyRotateFile {
@@ -76,7 +49,7 @@ export async function createLogger(config: Config['logging']) {
   const context = new AsyncLocalStorage<{ request_id: string }>();
   const reportFailure = (error: unknown) => {
     process.stderr.write(
-      '日志写入失败 ' + field(errorParts(error).message) + '\n',
+      '日志写入失败 ' + field(summarizeError(error).message) + '\n',
     );
   };
   const types = ['request', 'application', 'error'] as const;

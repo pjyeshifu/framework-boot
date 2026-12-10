@@ -8,7 +8,7 @@ import { createApp } from '../../../../src/backend/server/app.js';
 import { createLogger } from '../../../../src/backend/logging/logger.js';
 import { requestLogging } from '../../../../src/backend/api/middleware/request-log.js';
 import { logRecords } from '../../../support/backend/logging.js';
-import { listen } from '../../../support/http.js';
+import { listen } from '../../../support/backend/http.js';
 
 // 测试方法：上限设为 1024 字节，交错写入三类日志各十条，关闭 logger 后立即读取全部轮转文件。
 // 验证点：

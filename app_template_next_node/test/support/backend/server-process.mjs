@@ -1,4 +1,13 @@
 import { Server } from 'node:http';
+import { Pool } from 'pg';
+
+if (process.env.TEST_POOL_CLOSE_FAILURE === 'true') {
+  const end = Pool.prototype.end;
+  Pool.prototype.end = async function () {
+    await end.call(this);
+    throw new Error('test pool close failed');
+  };
+}
 
 let releaseResponse;
 const listen = Server.prototype.listen;

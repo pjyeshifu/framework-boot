@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { BusinessError } from '../../../../src/backend/api/errors.js';
 import { createApp } from '../../../../src/backend/server/app.js';
 import { defineApiContract } from '../../../../src/contracts/api/contract.js';
-import { listen } from '../../../support/http.js';
+import { listen } from '../../../support/backend/http.js';
 
 let http: Awaited<ReturnType<typeof listen>>;
 const handle = vi.fn(async () => ({ name: 'example' }));
@@ -109,9 +109,9 @@ const routes = [
 ] as const;
 
 beforeEach(async () => {
-  handle.mockClear();
-  parsedHandle.mockClear();
-  batchHandle.mockClear();
+  handle.mockReset().mockResolvedValue({ name: 'example' });
+  parsedHandle.mockReset().mockImplementation((input: unknown) => input);
+  batchHandle.mockReset().mockReturnValue(null);
   http = await listen(createApp({ apiDocs: true, routes }));
 });
 afterEach(async () => {

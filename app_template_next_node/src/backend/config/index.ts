@@ -1,7 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { z } from 'zod';
 import { parse } from 'yaml';
-import { configSchema, environmentSchema, referenceSchema } from './schema.js';
+import {
+  configSchema,
+  environmentSchema,
+  referenceSchema,
+  isPostgresConfig,
+} from './schema.js';
 
 async function read(path: string, label: string) {
   try {
@@ -29,7 +35,8 @@ async function resolveValues(
   }
   if (!value || typeof value !== 'object') return value;
 
-  if ('env' in value || 'fileEnv' in value) {
+  // 数据源集合的键是源名，env也可以是合法源名。
+  if (path !== 'databases' && ('env' in value || 'fileEnv' in value)) {
     const reference = referenceSchema.safeParse(value);
     if (!reference.success) throw new Error(`${path}：外部值声明无效`);
     const direct = env[reference.data.env];
@@ -57,9 +64,30 @@ export async function loadConfig(directory: string, env = process.env) {
       '运行环境（--env / APP_ENV）必须是 development、test 或 production',
     );
   if (!directory) throw new Error('配置目录不能为空');
+  return loadConfigFile(
+    resolve(directory, `${environment.data}.yaml`),
+    undefined,
+    env,
+  );
+}
 
-  const name = `${environment.data}.yaml`;
-  const content = await read(resolve(directory, name), name);
+export type Config = Readonly<z.infer<typeof configSchema>>;
+export type ConfigGroup = keyof Config;
+
+export function loadConfigFile<K extends ConfigGroup = ConfigGroup>(
+  path: string,
+  groups?: readonly K[],
+  env?: NodeJS.ProcessEnv,
+  sources?: readonly string[],
+): Promise<Readonly<Pick<Config, K>>>;
+export async function loadConfigFile(
+  path: string,
+  groups?: readonly ConfigGroup[],
+  env = process.env,
+  sources?: readonly string[],
+): Promise<Partial<Config>> {
+  const name = path;
+  const content = await read(resolve(path), name);
   let yaml: unknown;
   try {
     yaml = parse(content, { maxAliasCount: 0 });
@@ -67,18 +95,49 @@ export async function loadConfig(directory: string, env = process.env) {
     throw new Error(`${name}：YAML 格式无效`);
   }
 
-  const result = configSchema.safeParse(await resolveValues(yaml, '', env));
+  const selected: Partial<Record<ConfigGroup, true>> | undefined =
+    groups === undefined ? undefined : {};
+  if (selected && groups) for (const group of groups) selected[group] = true;
+  const schema =
+    selected === undefined ? configSchema : configSchema.pick(selected);
+  const values =
+    groups === undefined ||
+    !yaml ||
+    typeof yaml !== 'object' ||
+    Array.isArray(yaml)
+      ? yaml
+      : Object.fromEntries(
+          Object.entries(yaml).filter(([key]) =>
+            groups.some((group) => group === key),
+          ),
+        );
+  let input = values;
+  if (sources && (!groups || groups.includes('databases'))) {
+    const root = z.record(z.string(), z.unknown()).parse(values);
+    const databases = z
+      .record(z.string(), z.unknown())
+      .safeParse(root.databases);
+    if (!databases.success) throw new Error('databases：数据源配置无效');
+    const selectedSources: Record<string, unknown> = {};
+    for (const source of sources) {
+      if (!Object.hasOwn(databases.data, source))
+        throw new Error('databases：数据源不存在');
+      selectedSources[source] = databases.data[source];
+    }
+    input = { ...root, databases: selectedSources };
+  }
+  const result = schema.safeParse(await resolveValues(input, '', env));
   if (!result.success) {
     const issues = result.error.issues.map(
       (issue) => `${issue.path.join('.') || '根配置'} (${issue.code})`,
     );
     throw new Error(`配置无效 ${name}：${issues.join('，')}`);
   }
-  return Object.freeze({
-    server: Object.freeze(result.data.server),
-    logging: Object.freeze(result.data.logging),
-    apiDocs: Object.freeze(result.data.apiDocs),
-  });
+  if ('databases' in result.data)
+    for (const value of Object.values(result.data.databases)) {
+      if (isPostgresConfig(value)) Object.freeze(value.migration);
+      Object.freeze(value);
+    }
+  for (const value of Object.values(result.data)) Object.freeze(value);
+  return Object.freeze(result.data);
 }
-
-export type Config = Awaited<ReturnType<typeof loadConfig>>;

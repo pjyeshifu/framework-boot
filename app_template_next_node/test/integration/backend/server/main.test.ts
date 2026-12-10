@@ -5,7 +5,6 @@ import {
   mkdir,
   mkdtemp,
   readFile,
-  readdir,
   rm,
   stat,
   writeFile,
@@ -18,6 +17,8 @@ import { build } from 'esbuild';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { stringify } from 'yaml';
 import type { Config } from '../../../../src/backend/config/index.js';
+import { loadTestConfig } from '../../../support/config.js';
+import { logRecords } from '../../../support/backend/logging.js';
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
 const preload = pathToFileURL(
@@ -65,6 +66,7 @@ beforeEach(async () => {
   if (!address || typeof address === 'string')
     throw new Error('Missing TCP address');
   config = {
+    ...(await loadTestConfig(['databases'])),
     server: { host: '127.0.0.1', port: address.port, shutdownTimeoutMs: 500 },
     logging: {
       directory: join(directory, 'logs'),
@@ -94,6 +96,7 @@ afterAll(async () => {
 async function start(
   options: {
     occupied?: boolean;
+    closeFailure?: boolean;
     environment?: string | null;
     args?: string[];
     configEnvironment?: string;
@@ -119,6 +122,7 @@ async function start(
       cwd: directory,
       env: {
         ...process.env,
+        TEST_POOL_CLOSE_FAILURE: String(options.closeFailure ?? false),
         APP_ENV:
           options.environment === null
             ? undefined
@@ -154,21 +158,6 @@ async function message(type: string) {
   throw new Error(`Backend closed before ${type}: ${stderr}`);
 }
 
-async function logs(type: 'application' | 'request') {
-  const files = (await readdir(config.logging.directory)).filter(
-    (name) => name.startsWith(type + '-') && name.endsWith('.log'),
-  );
-  const contents = await Promise.all(
-    files.map((name) => readFile(join(config.logging.directory, name), 'utf8')),
-  );
-  return contents.flatMap((text) =>
-    text
-      .split(/\r?\n/)
-      .filter(Boolean)
-      .map((line) => line.split(' || ')),
-  );
-}
-
 // 测试方法：在子进程工作目录的 config/ 创建测试配置，不传 --config，仅通过 APP_ENV 选择环境后启动真实入口。
 // 验证点：
 // 1. 情况：未提供配置目录参数。预期结果：读取工作目录下 config/test.yaml，健康接口返回 200 和 live 数据。
@@ -188,6 +177,32 @@ it('未指定配置目录时读取工作目录下的 config', async () => {
   await expect(closed).resolves.toEqual({ code: 0, signal: null });
   expect(stderr).toBe('');
 }, 10_000);
+
+// 测试方法：在服务工作目录创建.env，分别让文件提供环境名或与进程及命令行产生冲突，启动真实入口。
+// 验证点：
+// 1. 情况：仅文件、进程覆盖文件、命令行覆盖前两者。预期结果：分别选择test、development、production配置，健康接口成功。
+// 2. 情况：正常退出。预期结果：进程退出0且没有标准错误。
+it.each([
+  [null, undefined, 'test'],
+  ['development', undefined, 'development'],
+  ['development', 'production', 'production'],
+] as const)(
+  '服务环境选择遵循命令行、进程、文件顺序：%s/%s',
+  async (environment, cli, expected) => {
+    await writeFile(join(directory, '.env'), 'APP_ENV=test\n');
+    const origin = await start({
+      environment,
+      configEnvironment: expected,
+      args: ['--config', directory, ...(cli ? ['--env', cli] : [])],
+    });
+    await message('ready');
+    expect((await fetch(origin + '/api/health/live')).status).toBe(200);
+    child?.send({ type: 'signal', signal: 'SIGTERM' });
+    await expect(closed).resolves.toEqual({ code: 0, signal: null });
+    expect(stderr).toBe('');
+  },
+  10_000,
+);
 
 // 测试方法：只创建 development.yaml，通过 --env development 启动真实入口，分别不提供 APP_ENV 或提供 test/非法值。
 // 验证点：
@@ -315,19 +330,70 @@ it.each(['环境无效', '端口无效'])(
 // 测试方法：保留临时端口的监听服务，再以相同地址启动真实后端子进程。
 // 验证点：
 // 1. 情况：端口已占用。预期结果：进程自行以 1 退出，报告无法监听配置地址，未被信号强杀。
-// 2. 情况：监听失败但 logger 已创建。预期结果：不记录 server_started，清理日志资源后退出，不挂住进程。
+// 2. 情况：监听失败但 logger 已创建。预期结果：只记录之前完成的步骤，无监听/启动成功事件，error记录监听失败后清理退出。
 it('端口占用时报告启动失败并关闭已初始化的日志资源', async () => {
   await start({ occupied: true });
   await expect(closed).resolves.toEqual({ code: 1, signal: null });
   expect(stderr).toContain('无法监听配置的 HTTP 地址');
-  expect(await logs('application')).toEqual([]);
+  expect(
+    (await logRecords(config.logging.directory, 'application')).map(
+      (entry) => entry[6],
+    ),
+  ).toEqual([
+    'arguments_parsed',
+    'environment_loaded',
+    'configuration_loaded',
+    'logger_initialized',
+    'database_pools_created',
+    'application_created',
+  ]);
+  expect(
+    (await logRecords(config.logging.directory, 'error')).flat().join(' '),
+  ).toContain('无法监听配置的 HTTP 地址');
 }, 10_000);
+
+// 测试方法：在真实子进程中注入池关闭失败，分别触发启动失败与正常服务退出。
+// 验证点：
+// 1. 情况：池关闭失败。预期结果：进程自行退出1，日志保留聚合标题及每个池的底层消息/堆栈，未发生未处理拒绝。
+// 2. 情况：同时监听失败。预期结果：保留原监听错误；正常退出场景标准错误为空。
+it.each([true, false])(
+  '关池失败时仍完成日志清理，监听失败：%s',
+  async (occupied) => {
+    await start({ occupied, closeFailure: true });
+    if (!occupied) {
+      await message('ready');
+      child!.send({ type: 'signal', signal: 'SIGTERM' });
+    }
+    await expect(closed).resolves.toEqual({ code: 1, signal: null });
+    expect(
+      (await logRecords(config.logging.directory, 'error')).flat().join(' '),
+    ).toContain('关闭数据源失败');
+    const records = await logRecords(config.logging.directory, 'error');
+    const aggregate = records.find((entry) =>
+      entry[8].includes('关闭数据源失败'),
+    )!;
+    expect(JSON.parse(aggregate[10]).causes).toEqual(
+      Object.keys(config.databases).map(() =>
+        expect.objectContaining({
+          name: 'Error',
+          message: 'test pool close failed',
+          stack: expect.stringContaining(
+            'Error: test pool close failed\n    at ',
+          ),
+        }),
+      ),
+    );
+    if (occupied) expect(stderr).toBe('无法监听配置的 HTTP 地址\n');
+    else expect(stderr).toBe('');
+  },
+  10_000,
+);
 
 // 测试方法：运行真实入口，暂缓健康响应，通过 IPC 在子进程中分别派发 SIGINT/SIGTERM，再放行响应并读取退出后的日志。
 // 验证点：
 // 1. 情况：收到退出事件且仍有在途请求。预期结果：退出处理器已注册，新连接被拒绝，子进程继续等待已有请求。
 // 2. 情况：期限内放行响应。预期结果：健康响应完整，子进程自行以 0 退出，标准错误为空。
-// 3. 情况：退出后读取日志。预期结果：启动事件唯一且含构建版本、commit 和端口，请求开始和 completed 结束各一次且标识一致。
+// 3. 情况：退出后读取日志。预期结果：步骤各一次且按顺序、info级别、完成时间/耗时有效，无密码；启动含构建标识/监听地址，请求日志唯一且对应。
 it.each(['SIGINT', 'SIGTERM'])(
   '退出时等待在途请求并写完日志：%s',
   async (signal) => {
@@ -368,15 +434,40 @@ it.each(['SIGINT', 'SIGTERM'])(
     });
     await expect(closed).resolves.toEqual({ code: 0, signal: null });
     expect(stderr).toBe('');
-    const application = await logs('application');
-    expect(application).toHaveLength(1);
-    expect(application[0][6]).toBe('server_started');
-    expect(JSON.parse(application[0][8])).toEqual({
+    const application = await logRecords(
+      config.logging.directory,
+      'application',
+    );
+    expect(application.map((entry) => entry[6])).toEqual([
+      'arguments_parsed',
+      'environment_loaded',
+      'configuration_loaded',
+      'logger_initialized',
+      'database_pools_created',
+      'application_created',
+      'http_listening',
+      'shutdown_handlers_registered',
+      'server_started',
+    ]);
+    for (const entry of application.slice(0, -1)) {
+      expect(entry[0]).toBe('info');
+      const context = JSON.parse(entry[8]);
+      expect(Number.isFinite(Date.parse(context.finished_at))).toBe(true);
+      expect(context.elapsed_ms).toBeGreaterThanOrEqual(0);
+    }
+    expect(application.flat().join(' ')).not.toContain(
+      config.databases.primary.password,
+    );
+    expect(JSON.parse(application[4][8])).toMatchObject({
+      sources: Object.keys(config.databases),
+    });
+    expect(JSON.parse(application.at(-1)![8])).toMatchObject({
       version,
       commit,
+      host: config.server.host,
       port: config.server.port,
     });
-    const request = await logs('request');
+    const request = await logRecords(config.logging.directory, 'request');
     expect(request).toHaveLength(2);
     expect(request[0][5]).toBe('request_started');
     expect(request[1][5]).toBe('request_finished');
@@ -415,7 +506,7 @@ it('关闭超时后强制断开在途连接并完成日志写出', async () => {
   expect(elapsed).toBeGreaterThanOrEqual(config.server.shutdownTimeoutMs - 25);
   expect(elapsed).toBeLessThan(config.server.shutdownTimeoutMs + 3000);
   expect(stderr).toBe('');
-  const request = await logs('request');
+  const request = await logRecords(config.logging.directory, 'request');
   expect(request).toHaveLength(2);
   expect(request.map((entry) => entry[5])).toEqual([
     'request_started',
