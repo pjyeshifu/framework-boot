@@ -109,12 +109,14 @@ async function main() {
     app_version: BUILD_VERSION,
     commit: BUILD_COMMIT,
   });
-  const postgres = createPostgres(database, (error) =>
-    output(
-      'migration_connection_error',
-      { stage, version: currentVersion },
-      error,
-    ),
+  const postgres = createPostgres(
+    { ...database, statementTimeoutMs: database.migration.statementTimeoutMs },
+    (error) =>
+      output(
+        'migration_connection_error',
+        { stage, version: currentVersion },
+        error,
+      ),
   );
   let result = emptyMigrationResult();
   let failure: { error: unknown } | undefined;
@@ -125,7 +127,7 @@ async function main() {
         values.directory ?? fileURLToPath(new URL('./sql/', import.meta.url)),
         source,
       ),
-      database.migration,
+      { schema: database.migration.schema, table: database.migration.table },
       command === 'down' ? values.version : undefined,
       (progress) => {
         stage = progress.step ?? progress.event;

@@ -51,7 +51,9 @@ export const postgresSchema = z.strictObject({
   connectionTimeoutMs: integer(1, 60_000),
   idleTimeoutMs: integer(1, 3_600_000),
   statementTimeoutMs: integer(1, 3_600_000),
-  migration: migrationSchema,
+  migration: migrationSchema.extend({
+    statementTimeoutMs: integer(1, 3_600_000),
+  }),
 });
 
 const databaseTypes = {
@@ -100,6 +102,7 @@ const apiDocsSchema = z.strictObject({
 });
 
 export const configSchema = z.strictObject({
+  api: z.strictObject({ bodyMaxSizeBytes: integer(1, 1024 * 1024 * 1024) }),
   databases: databasesSchema,
   server: serverSchema,
   logging: loggingSchema,

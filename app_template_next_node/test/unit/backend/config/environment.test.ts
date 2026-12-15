@@ -12,6 +12,30 @@ afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
 });
 
+// 测试方法：分别在环境文件及进程快照提供驱动自行读取的变量。
+// 验证点：
+// 1. 情况：存在未声明驱动变量。预期结果：加载失败并仅说明变量名，不输出其值。
+it.each([
+  'PGSSLMODE',
+  'PGSSLNEGOTIATION',
+  'PGAPPNAME',
+  'PGREPLICATION',
+  'PGBINARY',
+  'PGCLIENT_ENCODING',
+  'NODE_PG_FORCE_NATIVE',
+])('拒绝隐含驱动环境入口 %s', async (name) => {
+  const path = join(directory, '.env');
+  await writeFile(path, `${name}=private-driver-value\n`);
+  await expect(loadEnvironment(path, {})).rejects.toThrow(name);
+  await writeFile(path, '');
+  await expect(
+    loadEnvironment(path, { [name]: 'private-driver-value' }),
+  ).rejects.toThrow(name);
+  await expect(
+    loadEnvironment(path, { [name]: 'private-driver-value' }),
+  ).rejects.not.toThrow('private-driver-value');
+});
+
 // 测试方法：在临时.env中设置环境名、带特殊字符密码、重复来源及变量引用，传入独立进程环境快照。
 // 验证点：
 // 1. 情况：文件补充缺失变量。预期结果：密码和引用文本原样保留，使用文件环境名，未修改传入对象。

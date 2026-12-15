@@ -12,6 +12,7 @@ Object.assign(
   await loadEnvironment(fileURLToPath(new URL('../.env', import.meta.url))),
 );
 const config = await loadTestConfig([
+  'api',
   'server',
   'logging',
   'apiDocs',

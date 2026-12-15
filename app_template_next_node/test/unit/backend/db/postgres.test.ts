@@ -10,13 +10,15 @@ const mocks = vi.hoisted(() => ({
   options: vi.fn(),
 }));
 vi.mock('pg', () => ({
-  Pool: class extends EventEmitter {
-    constructor(options: unknown) {
-      super();
-      mocks.options(options);
-    }
-    connect = mocks.connect;
-    end = mocks.end;
+  default: {
+    Pool: class extends EventEmitter {
+      constructor(options: unknown) {
+        super();
+        mocks.options(options);
+      }
+      connect = mocks.connect;
+      end = mocks.end;
+    },
   },
 }));
 const config = {
@@ -27,7 +29,11 @@ const config = {
   user: 'test',
   password: 'private@:/?#%',
   defaultSchema: 'example',
-  migration: { schema: 'app_migrations', table: 'schema_migrations' },
+  migration: {
+    schema: 'app_migrations',
+    table: 'schema_migrations',
+    statementTimeoutMs: 5000,
+  },
   maxConnections: 4,
   connectionTimeoutMs: 500,
   idleTimeoutMs: 1000,
@@ -49,6 +55,7 @@ it('创建时映射连接池配置且不提前连接数据库', async () => {
       connectionTimeoutMillis: 500,
       idleTimeoutMillis: 1000,
       statement_timeout: 2000,
+      ssl: false,
       host: '127.0.0.1',
       port: 5432,
       database: 'example',

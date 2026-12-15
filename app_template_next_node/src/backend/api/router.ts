@@ -25,45 +25,49 @@ export type Route = {
   | { successStatus?: 200 | 202 | 204; location?: never }
 );
 
-const jsonParser = express.json({ limit: '64kb' });
 const sources: InputSource[] = ['body', 'params', 'query'];
 
-const parseJson: RequestHandler = (request, response, next) => {
-  if (!request.is('application/json')) {
-    next(new BusinessError('UNSUPPORTED_MEDIA_TYPE'));
-    return;
-  }
-  jsonParser(request, response, (error?: unknown) => {
-    if (error && typeof error === 'object' && 'type' in error) {
-      if (error.type === 'entity.too.large') {
-        next(new BusinessError('PAYLOAD_TOO_LARGE'));
-        return;
-      }
-      if (
-        error.type === 'charset.unsupported' ||
-        error.type === 'encoding.unsupported'
-      ) {
-        next(new BusinessError('UNSUPPORTED_MEDIA_TYPE'));
-        return;
-      }
-      if (error.type === 'entity.parse.failed') {
-        next(
-          new BusinessError('VALIDATION_ERROR', {
-            details: [{ path: ['body'], message: 'JSON 格式无效' }],
-          }),
-        );
-        return;
-      }
+function parseJsonBody(limit: number): RequestHandler {
+  const jsonParser = express.json({ limit });
+  return (request, response, next) => {
+    if (!request.is('application/json')) {
+      next(new BusinessError('UNSUPPORTED_MEDIA_TYPE'));
+      return;
     }
-    next(error);
-  });
-};
+    jsonParser(request, response, (error?: unknown) => {
+      if (error && typeof error === 'object' && 'type' in error) {
+        if (error.type === 'entity.too.large') {
+          next(new BusinessError('PAYLOAD_TOO_LARGE'));
+          return;
+        }
+        if (
+          error.type === 'charset.unsupported' ||
+          error.type === 'encoding.unsupported'
+        ) {
+          next(new BusinessError('UNSUPPORTED_MEDIA_TYPE'));
+          return;
+        }
+        if (error.type === 'entity.parse.failed') {
+          next(
+            new BusinessError('VALIDATION_ERROR', {
+              details: [{ path: ['body'], message: 'JSON 格式无效' }],
+            }),
+          );
+          return;
+        }
+      }
+      next(error);
+    });
+  };
+}
 
 export function registerRoutes(
   app: Express,
   routes: readonly Route[],
   apiDocs: boolean,
+  bodyMaxSizeBytes: number,
 ) {
+  const parseJson = parseJsonBody(bodyMaxSizeBytes);
   const registry = new OpenAPIRegistry();
   for (const route of routes) {
     if (route.anonymous !== true)

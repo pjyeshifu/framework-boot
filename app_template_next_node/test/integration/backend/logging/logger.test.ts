@@ -112,7 +112,11 @@ it('日志文件写入失败时报告故障并继续提供服务', async () => {
       retentionDays: 7,
     });
     const http = await listen(
-      createApp({ apiDocs: false, requestLog: requestLogging(logger) }),
+      createApp({
+        bodyMaxSizeBytes: 65536,
+        apiDocs: false,
+        requestLog: requestLogging(logger),
+      }),
     );
     try {
       const response = await fetch(http.origin + '/api/health/live');
@@ -159,6 +163,7 @@ it('关联请求和异常日志，响应前断连仅记录一次结束', async (
   });
   const http = await listen(
     createApp({
+      bodyMaxSizeBytes: 65536,
       apiDocs: false,
       requestLog: requestLogging(logger),
       logError: logger.error,

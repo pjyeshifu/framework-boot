@@ -19,7 +19,11 @@ const config = {
   user: 'test',
   password: 'unused',
   defaultSchema: 'public',
-  migration: { schema: 'migrations', table: 'versions' },
+  migration: {
+    schema: 'migrations',
+    table: 'versions',
+    statementTimeoutMs: 5000,
+  },
   maxConnections: 2,
   connectionTimeoutMs: 500,
   idleTimeoutMs: 1000,

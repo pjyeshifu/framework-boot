@@ -161,7 +161,10 @@ export async function migrate(
     }
   }
   try {
-    const { schema, table: tableName } = migrationSchema.parse(metadata);
+    const { schema, table: tableName } = migrationSchema.parse({
+      schema: metadata.schema,
+      table: metadata.table,
+    });
     const table = `"${schema}"."${tableName}"`;
     step = 'arguments';
     if (rollback !== undefined && !/^\d{14}$/.test(rollback))

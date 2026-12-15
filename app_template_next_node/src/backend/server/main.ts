@@ -76,6 +76,7 @@ async function main() {
   try {
     const app = createApp({
       apiDocs: config.apiDocs.enabled,
+      bodyMaxSizeBytes: config.api.bodyMaxSizeBytes,
       requestLog: requestLogging(logger),
       logError: logger.error,
     });
@@ -85,6 +86,11 @@ async function main() {
     );
     const connections = new Set<Promise<void>>();
     const server = app.listen(config.server.port, config.server.host);
+    // 接收期限不等同于处理器执行期限；代理信任由 createApp 固定关闭。
+    server.requestTimeout = 300_000;
+    server.headersTimeout = 60_000;
+    server.keepAliveTimeout = 5000;
+    server.timeout = 0;
     server.on('connection', (socket) => {
       const closed = new Promise<void>((resolve) => {
         socket.once('close', resolve);

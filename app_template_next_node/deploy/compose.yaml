@@ -1,0 +1,84 @@
+x-backend: &backend
+  entrypoint: ['node']
+  command:
+    [
+      'dist/backend/server/main.js',
+      '--config',
+      '/app/config',
+      '--env',
+      '${APP_ENV:?APP_ENV is required}',
+    ]
+  environment:
+    APP_ENV: ${APP_ENV:?APP_ENV is required}
+    POSTGRES_PRIMARY_HOST: ${POSTGRES_PRIMARY_HOST:?POSTGRES_PRIMARY_HOST is required}
+    POSTGRES_PRIMARY_PORT: ${POSTGRES_PRIMARY_PORT:?POSTGRES_PRIMARY_PORT is required}
+    POSTGRES_PRIMARY_USER: ${POSTGRES_PRIMARY_USER:?POSTGRES_PRIMARY_USER is required}
+    POSTGRES_PRIMARY_PASSWORD: ${POSTGRES_PRIMARY_PASSWORD:?POSTGRES_PRIMARY_PASSWORD is required}
+  networks: [internal]
+  restart: unless-stopped
+  stop_grace_period: 30s
+
+services:
+  gateway:
+    image: ${GATEWAY_IMAGE:?GATEWAY_IMAGE is required}
+    ports:
+      - '127.0.0.1:8802:8080'
+    environment:
+      ACTIVE_SLOT: ${ACTIVE_SLOT:-blue}
+      DRAIN_TIMEOUT_SECONDS: ${DRAIN_TIMEOUT_SECONDS:?DRAIN_TIMEOUT_SECONDS is required}
+    volumes:
+      - type: bind
+        source: ${DEPLOY_STATE_DIR:?DEPLOY_STATE_DIR is required}/gateway
+        target: /etc/nginx/runtime
+        bind:
+          create_host_path: false
+      - ${DEPLOY_STATE_DIR:?DEPLOY_STATE_DIR is required}/assets:/archive:ro
+    networks: [internal]
+    restart: unless-stopped
+    stop_grace_period: ${GATEWAY_STOP_TIMEOUT_SECONDS:?GATEWAY_STOP_TIMEOUT_SECONDS is required}s
+
+  frontend_blue:
+    image: ${FRONTEND_BLUE_IMAGE:-${FRONTEND_IMAGE:?FRONTEND_IMAGE is required}}
+    profiles: [blue]
+    volumes:
+      - ${DEPLOY_STATE_DIR:?DEPLOY_STATE_DIR is required}/assets:/archive
+    networks: [internal]
+    restart: unless-stopped
+
+  backend_blue:
+    <<: *backend
+    image: ${BACKEND_BLUE_IMAGE:-${BACKEND_IMAGE:?BACKEND_IMAGE is required}}
+    profiles: [blue]
+    volumes:
+      - type: bind
+        source: ${APP_CONFIG_DIR:?APP_CONFIG_DIR is required}/${APP_ENV:?APP_ENV is required}.yaml
+        target: /app/config/${APP_ENV:?APP_ENV is required}.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - ${LOG_DIR:?LOG_DIR is required}/${PROJECT_ID:?PROJECT_ID is required}/${DEPLOY_INSTANCE:?DEPLOY_INSTANCE is required}/blue:/app/logs
+
+  frontend_green:
+    image: ${FRONTEND_GREEN_IMAGE:-${FRONTEND_IMAGE:?FRONTEND_IMAGE is required}}
+    profiles: [green]
+    volumes:
+      - ${DEPLOY_STATE_DIR:?DEPLOY_STATE_DIR is required}/assets:/archive
+    networks: [internal]
+    restart: unless-stopped
+
+  backend_green:
+    <<: *backend
+    image: ${BACKEND_GREEN_IMAGE:-${BACKEND_IMAGE:?BACKEND_IMAGE is required}}
+    profiles: [green]
+    volumes:
+      - type: bind
+        source: ${APP_CONFIG_DIR:?APP_CONFIG_DIR is required}/${APP_ENV:?APP_ENV is required}.yaml
+        target: /app/config/${APP_ENV:?APP_ENV is required}.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - ${LOG_DIR:?LOG_DIR is required}/${PROJECT_ID:?PROJECT_ID is required}/${DEPLOY_INSTANCE:?DEPLOY_INSTANCE is required}/green:/app/logs
+
+networks:
+  internal:
+    name: ${COMPOSE_PROJECT_NAME:?COMPOSE_PROJECT_NAME is required}-internal

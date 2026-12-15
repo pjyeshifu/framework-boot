@@ -176,6 +176,43 @@ async function incomplete(sqlRoot = join(workspace, 'sql')) {
 }
 
 describe('参数、配置与SQL路径', () => {
+  // 测试方法：执行真实迁移入口，以 preload 替换连接池并读取其语句期限，不连接数据库。
+  // 验证点：
+  // 1. 情况：业务期限为1ms、迁移期限为4321ms。预期结果：迁移连接收到4321而非业务值。
+  it('迁移连接使用独立语句期限', async () => {
+    const { databases } = await loadTestConfig(['databases'], ['primary']);
+    const database = databases.primary;
+    if (!isPostgresConfig(database)) throw new Error('需要PG配置');
+    await config({
+      primary: {
+        ...database,
+        statementTimeoutMs: 1,
+        migration: { ...database.migration, statementTimeoutMs: 4321 },
+      },
+    });
+    await mkdir(join(workspace, 'sql/primary'), { recursive: true });
+    const preload = join(workspace, 'pool-options.mjs');
+    await writeFile(
+      preload,
+      `import pg from 'pg'; pg.Pool = class { constructor(options) { throw Error('migration-timeout=' + options.statement_timeout); } };`,
+    );
+    const result = await run(['up'], { source: 'primary', preload });
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain('migration-timeout=4321');
+  });
+
+  // 测试方法：在子进程加载真实迁移入口前设置原生驱动环境变量。
+  // 验证点：
+  // 1. 情况：请求隐式选择原生驱动。预期结果：先由项目拒绝变量，不加载pg-native，不输出变量值。
+  it('驱动导入前拒绝原生驱动环境开关', async () => {
+    const result = await run(['up'], {
+      env: { ...process.env, NODE_PG_FORCE_NATIVE: 'private-native-value' },
+    });
+    expect(result.code).not.toBe(0);
+    expect(result.stderr).toContain('不支持驱动环境变量：NODE_PG_FORCE_NATIVE');
+    expect(result.stderr).not.toContain('private-native-value');
+    expect(result.stderr).not.toContain("Cannot find module 'pg-native'");
+  });
   // 测试方法：为每例配置删除migration对象或一个必填字段，不准备SQL目录。
   // 验证点：
   // 1. 情况：迁移登记配置不完整。预期结果：初始化前configuration失败、错误指出migration路径、计划未知且不产生进度。
@@ -438,7 +475,11 @@ describe('真实迁移与最终结果', () => {
     state = await postgresDatabaseTest();
     const database = {
       ...state.config,
-      migration: { schema: 'deploy_meta', table: 'versions' },
+      migration: {
+        schema: 'deploy_meta',
+        table: 'versions',
+        statementTimeoutMs: 5000,
+      },
       password: {
         env: 'TEST_POSTGRES_PRIMARY_PASSWORD',
         fileEnv: 'TEST_POSTGRES_PRIMARY_PASSWORD_FILE',

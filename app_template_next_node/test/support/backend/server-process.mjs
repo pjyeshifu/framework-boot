@@ -25,7 +25,15 @@ Server.prototype.listen = function (...args) {
     };
   });
   this.once('listening', () => {
-    setImmediate(() => process.send({ type: 'ready' }));
+    setImmediate(() =>
+      process.send({
+        type: 'ready',
+        requestTimeout: this.requestTimeout,
+        headersTimeout: this.headersTimeout,
+        keepAliveTimeout: this.keepAliveTimeout,
+        timeout: this.timeout,
+      }),
+    );
   });
   return listen.apply(this, args);
 };

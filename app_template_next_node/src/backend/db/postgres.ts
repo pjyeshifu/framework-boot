@@ -1,15 +1,21 @@
-import { Pool } from 'pg';
 import type { PoolClient } from 'pg';
+import { assertDriverEnvironment } from '../config/driver-environment.js';
 import type { z } from 'zod';
 import type { postgresSchema } from '../config/schema.js';
 import { summarizeError } from '../logging/error.js';
 
 export type DatabaseConfig = z.infer<typeof postgresSchema>;
 
+// pg 在模块加载时选择驱动，必须先阻断未声明的环境入口。
+assertDriverEnvironment(process.env);
+const { default: pg } = await import('pg');
+const Pool = pg.Pool;
+
 export function createPostgres(
   config: DatabaseConfig,
   reportError: (error: unknown) => void,
 ) {
+  assertDriverEnvironment(process.env);
   const pool = new Pool({
     host: config.host,
     port: config.port,
@@ -20,6 +26,7 @@ export function createPostgres(
     connectionTimeoutMillis: config.connectionTimeoutMs,
     idleTimeoutMillis: config.idleTimeoutMs,
     statement_timeout: config.statementTimeoutMs,
+    ssl: false,
     // 未限定对象名按默认Schema、public查找；显式Schema不受影响，迁移历史不使用此路径。
     options: `-c search_path="${config.defaultSchema}",public`,
   });

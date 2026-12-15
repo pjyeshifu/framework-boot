@@ -13,7 +13,11 @@ const postgres = {
   user: 'app',
   password: 'secret@:/?#%',
   defaultSchema: 'framework-boot-next-node',
-  migration: { schema: 'app_migrations', table: 'schema_migrations' },
+  migration: {
+    schema: 'app_migrations',
+    table: 'schema_migrations',
+    statementTimeoutMs: 5000,
+  },
   maxConnections: '10',
   connectionTimeoutMs: '1000',
   idleTimeoutMs: '30000',
@@ -28,9 +32,37 @@ describe('数据库配置', () => {
     expect(
       databaseSchema.parse({
         ...postgres,
-        migration: { schema: 'deploy_meta', table: 'versions' },
+        migration: {
+          schema: 'deploy_meta',
+          table: 'versions',
+          statementTimeoutMs: 5000,
+        },
       }),
-    ).toHaveProperty('migration', { schema: 'deploy_meta', table: 'versions' });
+    ).toHaveProperty('migration', {
+      schema: 'deploy_meta',
+      table: 'versions',
+      statementTimeoutMs: 5000,
+    });
+  });
+
+  // 测试方法：仅删除或修改迁移专用语句期限，保留其他迁移与连接字段。
+  // 验证点：
+  // 1. 情况：缺失、零或越界。预期结果：拒绝且不回填业务期限。
+  // 2. 情况：合法数字文本。预期结果：转换为独立迁移期限。
+  it('迁移期限必填且独立于业务期限', () => {
+    for (const statementTimeoutMs of [undefined, 0, 3_600_001])
+      expect(
+        databaseSchema.safeParse({
+          ...postgres,
+          migration: { ...postgres.migration, statementTimeoutMs },
+        }).success,
+      ).toBe(false);
+    expect(
+      databaseSchema.parse({
+        ...postgres,
+        migration: { ...postgres.migration, statementTimeoutMs: '4321' },
+      }),
+    ).toHaveProperty('migration.statementTimeoutMs', 4321);
   });
 
   // 测试方法：独立修改迁移配置中的标识符或添加未知字段后解析。
@@ -269,6 +301,22 @@ describe('日志配置', () => {
   });
 });
 
+describe('API请求配置', () => {
+  // 测试方法：直接解析显式请求体上限，覆盖缺失、零、非法值及合法边界。
+  // 验证点：
+  // 1. 情况：未提供或不合法。预期结果：拒绝，不补默认值。
+  // 2. 情况：合法字节文本。预期结果：转换成数字。
+  it('请求体限制必须显式提供有效字节数', () => {
+    for (const value of [undefined, 0, -1, 'bad', 1024 * 1024 * 1024 + 1])
+      expect(
+        configSchema.shape.api.safeParse({ bodyMaxSizeBytes: value }).success,
+      ).toBe(false);
+    expect(configSchema.shape.api.parse({ bodyMaxSizeBytes: '32' })).toEqual({
+      bodyMaxSizeBytes: 32,
+    });
+  });
+});
+
 describe('API文档配置', () => {
   const schema = configSchema.shape.apiDocs;
 
@@ -306,6 +354,7 @@ describe('完整配置组合', () => {
       maxSizeBytes: 1024,
       retentionDays: 7,
     },
+    api: { bodyMaxSizeBytes: 65536 },
     apiDocs: { enabled: true },
   };
 

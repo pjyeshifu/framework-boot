@@ -17,7 +17,11 @@ const source = {
   user: 'test',
   password: 'unused',
   defaultSchema: 'example',
-  migration: { schema: 'app_migrations', table: 'schema_migrations' },
+  migration: {
+    schema: 'app_migrations',
+    table: 'schema_migrations',
+    statementTimeoutMs: 5000,
+  },
   maxConnections: 2,
   connectionTimeoutMs: 500,
   idleTimeoutMs: 1000,
@@ -37,6 +41,7 @@ const document = {
     shutdownTimeoutMs: 1000,
   },
   logging,
+  api: { bodyMaxSizeBytes: 65536 },
   apiDocs: { enabled: '${DOCS_ENABLED}' },
 };
 const env = {
@@ -68,6 +73,7 @@ describe('按环境加载', () => {
     expect(config).toMatchObject({
       server: { host: '127.0.0.1', port: 3400 },
       logging: { level: 'info' },
+      api: { bodyMaxSizeBytes: 65536 },
       apiDocs: { enabled: false },
     });
     expect(Object.isFrozen(config)).toBe(true);
@@ -209,7 +215,13 @@ describe('外部值解析', () => {
     ['缺少env', { fileEnv: 'VALUE_FILE' }],
   ])('拒绝不完整声明：%s', async (_label, reference) => {
     const path = join(directory, 'invalid-reference.yaml');
-    await writeFile(path, stringify({ apiDocs: { enabled: reference } }));
+    await writeFile(
+      path,
+      stringify({
+        api: { bodyMaxSizeBytes: 65536 },
+        apiDocs: { enabled: reference },
+      }),
+    );
     await expect(loadConfigFile(path, ['apiDocs'], {})).rejects.toThrow(
       /^apiDocs\.enabled：外部值声明无效$/,
     );
@@ -260,7 +272,11 @@ describe('指定文件及配置范围', () => {
               ...source,
               password: '${PRIMARY_PASSWORD}',
               port: '${PRIMARY_PORT}',
-              migration: { schema: 'deploy_meta', table: 'versions' },
+              migration: {
+                schema: 'deploy_meta',
+                table: 'versions',
+                statementTimeoutMs: 5000,
+              },
             },
             reporting: { ...source, password: '${MISSING_PASSWORD}' },
           },
@@ -287,7 +303,11 @@ describe('指定文件及配置范围', () => {
         ...source,
         port: 5433,
         password: 'primary@:/?#%',
-        migration: { schema: 'deploy_meta', table: 'versions' },
+        migration: {
+          schema: 'deploy_meta',
+          table: 'versions',
+          statementTimeoutMs: 5000,
+        },
       });
       expect(Object.isFrozen(config.databases.primary)).toBe(true);
       expect(Object.isFrozen(config.databases.primary.migration)).toBe(true);

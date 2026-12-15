@@ -74,6 +74,7 @@ beforeEach(async () => {
       maxSizeBytes: 1048576,
       retentionDays: 1,
     },
+    api: { bodyMaxSizeBytes: 65536 },
     apiDocs: { enabled: false },
   };
 });
@@ -161,12 +162,18 @@ async function message(type: string) {
 // 测试方法：在子进程工作目录的 config/ 创建测试配置，不传 --config，仅通过 APP_ENV 选择环境后启动真实入口。
 // 验证点：
 // 1. 情况：未提供配置目录参数。预期结果：读取工作目录下 config/test.yaml，健康接口返回 200 和 live 数据。
-// 2. 情况：检查结束后派发 SIGTERM。预期结果：进程以 0 退出且标准错误为空。
+// 2. 情况：检查HTTP接收/连接策略。预期结果：请求300秒、请求头60秒、keep-alive5秒、socket无额外空闲期限。
+// 3. 情况：检查结束后派发 SIGTERM。预期结果：进程以 0 退出且标准错误为空。
 it('未指定配置目录时读取工作目录下的 config', async () => {
   await mkdir(join(directory, 'config'));
   await writeFile(join(directory, 'config/test.yaml'), stringify(config));
   const origin = await start({ args: [], configEnvironment: 'unused' });
-  await message('ready');
+  expect(await message('ready')).toMatchObject({
+    requestTimeout: 300000,
+    headersTimeout: 60000,
+    keepAliveTimeout: 5000,
+    timeout: 0,
+  });
   const reply = await fetch(origin + '/api/health/live');
   expect(reply.status).toBe(200);
   expect(await reply.json()).toMatchObject({

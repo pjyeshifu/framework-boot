@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { parse } from 'yaml';
+import { assertDriverEnvironment } from './driver-environment.js';
 import {
   configSchema,
   environmentSchema,
@@ -86,6 +87,7 @@ export async function loadConfigFile(
   env = process.env,
   sources?: readonly string[],
 ): Promise<Partial<Config>> {
+  assertDriverEnvironment(env);
   const name = path;
   const content = await read(resolve(path), name);
   let yaml: unknown;

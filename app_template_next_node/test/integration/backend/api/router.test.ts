@@ -112,10 +112,60 @@ beforeEach(async () => {
   handle.mockReset().mockResolvedValue({ name: 'example' });
   parsedHandle.mockReset().mockImplementation((input: unknown) => input);
   batchHandle.mockReset().mockReturnValue(null);
-  http = await listen(createApp({ apiDocs: true, routes }));
+  http = await listen(
+    createApp({ bodyMaxSizeBytes: 65536, apiDocs: true, routes }),
+  );
 });
 afterEach(async () => {
   await http?.close();
+});
+
+// 测试方法：通过真实 HTTP 向显式配置 32 字节上限的应用发送合法及超限 JSON。
+// 验证点：
+// 1. 情况：请求未超限。预期结果：正常创建。
+// 2. 情况：请求超限。预期结果：返回 HTTP 413 及 PAYLOAD_TOO_LARGE，不调用处理器。
+it('请求体限制采用传入配置而非固定阈值', async () => {
+  await http.close();
+  http = await listen(
+    createApp({ apiDocs: false, bodyMaxSizeBytes: 32, routes }),
+  );
+  const accepted = await fetch(http.origin + '/api/v1/examples', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'ok' }),
+  });
+  expect(accepted.status).toBe(201);
+  handle.mockClear();
+  const rejected = await fetch(http.origin + '/api/v1/examples', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'a'.repeat(40) }),
+  });
+  expect(rejected.status).toBe(413);
+  expect(await rejected.json()).toMatchObject({ code: 'PAYLOAD_TOO_LARGE' });
+  expect(handle).not.toHaveBeenCalled();
+});
+
+// 测试方法：向真实应用发送伪造代理头，由处理器读取 Express 的连接属性。
+// 验证点：
+// 1. 情况：直接HTTP请求声明另一客户端IP和HTTPS。预期结果：仍识别直连地址及HTTP，代理信任关闭。
+it('不信任未经声明的代理转发头', async () => {
+  const app = createApp({
+    bodyMaxSizeBytes: 65536,
+    apiDocs: false,
+    requestLog: (request, response) =>
+      response.json({ ip: request.ip, protocol: request.protocol }),
+  });
+  expect(app.get('trust proxy')).toBe(false);
+  await http.close();
+  http = await listen(app);
+  const response = await fetch(http.origin, {
+    headers: {
+      'x-forwarded-for': '203.0.113.10',
+      'x-forwarded-proto': 'https',
+    },
+  });
+  expect(await response.json()).toEqual({ ip: '127.0.0.1', protocol: 'http' });
 });
 
 // 测试方法：向真实 HTTP 服务提交符合契约的创建请求，再执行删除请求。
@@ -543,7 +593,9 @@ it('从路由生成一致的 OpenAPI，并统一控制文档入口开关', async
   const initializer = await fetch(http.origin + '/api/docs/swagger-ui-init.js');
   expect(initializer.status).toBe(200);
   expect(await initializer.text()).toContain('/api/openapi.json');
-  const disabled = await listen(createApp({ apiDocs: false, routes }));
+  const disabled = await listen(
+    createApp({ bodyMaxSizeBytes: 65536, apiDocs: false, routes }),
+  );
   try {
     for (const path of [
       '/api/openapi.json',
@@ -564,7 +616,11 @@ it('从路由生成一致的 OpenAPI，并统一控制文档入口开关', async
 // 1. 情况：未配置 anonymous。预期结果：初始化立即失败，错误指出 anonymous。
 it('拒绝注册未显式声明匿名访问的路由', () => {
   const unconfigured = { ...routes[0], anonymous: undefined };
-  expect(() => createApp({ apiDocs: false, routes: [unconfigured] })).toThrow(
-    /anonymous/,
-  );
+  expect(() =>
+    createApp({
+      bodyMaxSizeBytes: 65536,
+      apiDocs: false,
+      routes: [unconfigured],
+    }),
+  ).toThrow(/anonymous/);
 });

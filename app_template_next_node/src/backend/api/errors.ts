@@ -19,7 +19,7 @@ import { validationDetails } from '../../contracts/api/response.js';
  * | 声明 JSON 请求体，JSON 语法错误 | 400 | VALIDATION_ERROR | data.details 定位到 ["body"] |
  * | 未匹配路径或请求方法 | 404 | NOT_FOUND | data: null，当前未单独处理 405 |
  * | 声明 JSON 请求体，媒体类型、字符集或编码不支持 | 415 | UNSUPPORTED_MEDIA_TYPE | data: null |
- * | 声明 JSON 请求体，解析时超过 64 KiB | 413 | PAYLOAD_TOO_LARGE | data: null |
+ * | 声明 JSON 请求体，解析时超过 api.bodyMaxSizeBytes | 413 | PAYLOAD_TOO_LARGE | data: null |
  * | 处理器出现未知同步或异步异常 | 500 | INTERNAL_ERROR | 通用消息及 data: null，原始异常仅记录日志 |
  * | 返回数据不符合出参契约 | 500 | INTERNAL_ERROR | 通用消息及 data: null，不暴露非法数据或校验细节 |
  * | 响应头发送后出现异常 | 保留已发送状态 | 无法重新发送 | 记录异常，交后续错误处理终止连接 |
