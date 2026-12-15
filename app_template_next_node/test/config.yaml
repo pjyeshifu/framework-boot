@@ -1,42 +1,93 @@
+# 自动化测试专用配置，由测试辅助组件加载，与 config/test.yaml 的测试部署环境隔离。
+# 数据源配置，按源名管理连接及迁移参数。
 databases:
+  # 主数据源。
   primary:
+    # 数据库类型，当前使用 PostgreSQL。
     type: postgres
+    # 数据库主机地址，通过对应环境变量提供。
     host: ${TEST_POSTGRES_PRIMARY_HOST}
+    # 数据库连接端口，范围为 1～65535。
     port: ${TEST_POSTGRES_PRIMARY_PORT}
+    # 数据库连接账号，通过对应环境变量提供。
     user: ${TEST_POSTGRES_PRIMARY_USER}
+    # 数据库连接密码，通过对应环境变量提供。
     password: ${TEST_POSTGRES_PRIMARY_PASSWORD}
+    # 目标数据库名称，须事先创建。
     database: test
+    # 未限定对象名时优先查找的 Schema，随后查找 public。
     defaultSchema: public
+    # 该数据源的迁移配置，历史记录与业务表分开管理。
     migration:
+      # 存放迁移历史记录的 Schema。
       schema: migrations
+      # 迁移历史记录表名。
       table: versions
+      # 迁移语句的独立执行超时，单位毫秒，不复用普通语句超时。
+      statementTimeoutMs: 5000
+    # 本进程该数据源的连接池上限，多实例部署需合计连接预算。
     maxConnections: 4
+    # 建立连接或等待从连接池获取连接的超时，单位毫秒。
     connectionTimeoutMs: 3000
+    # 连接池中空闲连接的保留时间，单位毫秒。
     idleTimeoutMs: 1000
+    # 普通数据库语句的执行超时，单位毫秒。
     statementTimeoutMs: 5000
+  # 报表数据源，自动化测试用于验证多数据源隔离。
   reporting:
+    # 数据库类型，当前使用 PostgreSQL。
     type: postgres
+    # 数据库主机地址，通过对应环境变量提供。
     host: ${TEST_POSTGRES_REPORTING_HOST}
+    # 数据库连接端口，范围为 1～65535。
     port: ${TEST_POSTGRES_REPORTING_PORT}
+    # 数据库连接账号，通过对应环境变量提供。
     user: ${TEST_POSTGRES_REPORTING_USER}
+    # 数据库连接密码，通过对应环境变量提供。
     password: ${TEST_POSTGRES_REPORTING_PASSWORD}
+    # 目标数据库名称，须事先创建。
     database: test
+    # 未限定对象名时优先查找的 Schema，随后查找 public。
     defaultSchema: public
+    # 该数据源的迁移配置，历史记录与业务表分开管理。
     migration:
+      # 存放迁移历史记录的 Schema。
       schema: migrations
+      # 迁移历史记录表名。
       table: versions
+      # 迁移语句的独立执行超时，单位毫秒，不复用普通语句超时。
+      statementTimeoutMs: 5000
+    # 本进程该数据源的连接池上限，多实例部署需合计连接预算。
     maxConnections: 4
+    # 建立连接或等待从连接池获取连接的超时，单位毫秒。
     connectionTimeoutMs: 3000
+    # 连接池中空闲连接的保留时间，单位毫秒。
     idleTimeoutMs: 1000
+    # 普通数据库语句的执行超时，单位毫秒。
     statementTimeoutMs: 5000
+# 后端 HTTP 服务的监听及退出配置。
 server:
+  # HTTP 监听地址，127.0.0.1 仅本机可访问，0.0.0.0 监听所有 IPv4 接口。
   host: 127.0.0.1
+  # HTTP 监听端口，须与前端代理、部署及测试访问地址保持一致。
   port: 3101
+  # 服务优雅退出的等待期限，单位毫秒，超时后强制关闭剩余连接。
   shutdownTimeoutMs: 5000
+# 日志文件、级别及滚动保留配置。
 logging:
+  # 日志目录，相对路径按进程工作目录解析。
   directory: test-result/logs
+  # 日志级别阈值，可选 debug、info、warn、error；请求日志及 server_started 事件仍强制记录。
   level: info
+  # 单个日志文件的滚动大小上限，单位字节。
   maxSizeBytes: 10485760
+  # 按天滚动日志的保留天数。
   retentionDays: 14
+# 业务 API 的公共请求配置。
+api:
+  # 声明 JSON 请求体的路由所允许的请求体大小上限，单位字节。
+  bodyMaxSizeBytes: 65536
+# OpenAPI 文档访问配置。
 apiDocs:
+  # 是否开放 API 文档入口，生产环境默认关闭。
   enabled: true
